@@ -29,6 +29,31 @@ if (!f) return false;   // früher Ausstieg ist jetzt sicher
 
 Frage im Seminar: Wo steht, wer `fclose` aufruft?
 
+### b-cleanup: Mehrere Ressourcen (`goto`-Kaskade)
+
+Pfad: [`b-cleanup/before`](b-cleanup/before/main.cpp), [`b-cleanup/after`](b-cleanup/after/main.cpp)
+
+`send_report` öffnet eine Datei, legt einen Puffer an und öffnet eine
+Verbindung. Jeder Schritt kann scheitern. In `before` steht vor jedem
+`return` der Cleanup, in umgekehrter Reihenfolge der Beschaffung. Später kommt
+ein zweites Senden dazu. Der neue Fehlerzweig kopiert den Cleanup, aber das
+`conn_close` fehlt. Die Verbindung bleibt offen. Der Zähler zeigt es nur im
+letzten Aufruf (`fail_at=2`). Die anderen drei Fälle sehen korrekt aus.
+
+In `after` hat jede Ressource einen Besitzer-Typ (`FilePtr`, `BufPtr`,
+`ConnPtr`). Die Funktion enthält nur noch frühe `return false`. Die Reihenfolge
+der Freigabe ist die umgekehrte Reihenfolge der Deklaration, das garantiert die
+Sprache.
+
+```cpp
+FilePtr f(std::fopen(path, "r"));
+if (!f) return false;
+ConnPtr conn(conn_open());
+if (conn_send(conn.get(), buf.get(), n, fail) != 0) return false;  // kein Cleanup nötig
+```
+
+Frage im Seminar: Welcher `return` räumt nicht alles auf?
+
 ## Übung
 
 ## Stolpersteine
