@@ -243,6 +243,30 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/02-value-sem
 
 ## 03 move
 
+### Worum es geht
+
+Ein Typ, der eine Ressource hält, darf nicht kopiert werden. Im klassischen C++ heißt das: Er ist unbeweglich, wandert als Zeiger durchs Programm, und wem er gehört, steht im Kommentar. Move (C++11) ist die fehlende Operation: Der Besitz geht von einem Objekt auf ein anderes über, ohne dass die Ressource verdoppelt wird. Dann kann ein nicht kopierbarer Typ zurückgegeben, in einen `std::vector` gestellt und an eine Funktion übergeben werden, die ihn behält.
+
+`std::move` bewegt dabei nichts. Es ist ein Cast, und ob verschoben wird, entscheidet der Typ. Move-Operationen gehören `noexcept`, sonst kopiert `std::vector` beim Wachsen.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-move-is-cast`](examples/03-move/a-move-is-cast/) | `std::move` ist ein Cast; auf `const` wird still kopiert |
+| [`b-sample-buffer`](examples/03-move/b-sample-buffer/) | Rule of Five falsch und richtig: Leck bei der Move-Zuweisung, Kopien im `vector` ohne `noexcept` |
+| [`c-pool-deleter`](examples/03-move/c-pool-deleter/) | Ein Deleter mit Zustand wandert beim Move mit, und `reset` tauscht ihn nicht |
+
+**Frage an dich:** Was gibt `c-pool-deleter` in den fünf Schritten aus? Erst aufschreiben, dann laufen lassen.
+
+### Übung
+
+Pfad: [`exercises/03-move`](exercises/03-move/), Aufgabenstellung in [`task.md`](exercises/03-move/task.md).
+
+Ein Geräte-Handle im C++98-Stil ist nicht kopierbar und wandert deshalb als Zeiger durchs Programm, ein Deskriptor bleibt offen. Du machst das Handle verschiebbar und stellst auf Werte um, ohne `new` und `delete`.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/03-move/README.md`](examples/03-move/README.md).
+
 ## 04 types-invariants
 
 ## 05 error-handling
