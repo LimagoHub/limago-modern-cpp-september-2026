@@ -187,7 +187,58 @@ Es gibt kein `fclose` mehr in der Funktion. Jeder Ausstieg schließt die Datei, 
 
 **Frage an dich:** Wo steht in `before`, wer `fclose` aufrufen muss? Und wo steht es in `after`?
 
+### Beispiel b: Mehrere Ressourcen
+
+Pfad: [`examples/01-ownership-raii/b-cleanup/before`](examples/01-ownership-raii/b-cleanup/before/main.cpp) und [`.../after`](examples/01-ownership-raii/b-cleanup/after/main.cpp).
+
+`send_report` öffnet eine Datei, legt einen Puffer an und öffnet eine Verbindung. Jeder Schritt kann scheitern. In `before` steht vor jedem `return` der Cleanup, in umgekehrter Reihenfolge der Beschaffung. Später kommt ein zweites Senden dazu. Der neue Fehlerzweig kopiert den Cleanup, aber das `conn_close` fehlt. Der Zähler zeigt es nur in einem von vier Testfällen.
+
+In `after` hat jede Ressource einen Besitzer-Typ (`FilePtr`, `BufPtr`, `ConnPtr`). Die Funktion enthält nur noch frühe `return false`:
+
+```cpp
+FilePtr f(std::fopen(path, "r"));
+if (!f) return false;
+ConnPtr conn(conn_open());
+if (conn_send(conn.get(), buf.get(), n, fail) != 0) return false;  // kein Cleanup nötig
+```
+
+Die Freigabe läuft in umgekehrter Reihenfolge der Deklaration. Das garantiert die Sprache, nicht die Disziplin.
+
+**Frage an dich:** Welcher `return` in `before` räumt nicht alles auf? Wie lange hast du gesucht?
+
+### Übung
+
+Pfad: [`exercises/01-ownership-raii`](exercises/01-ownership-raii/), Aufgabenstellung in [`task.md`](exercises/01-ownership-raii/task.md).
+
+Eine Funktion holt ein Messgerät und eine Datei und gibt beide an jedem Ausgang von Hand frei. Ein Ausgang vergisst etwas. Du findest ihn zuerst durch Lesen, dann stellst du die Funktion auf Besitzer-Typen um, bis keine Freigabe mehr darin steht.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/01-ownership-raii/README.md`](examples/01-ownership-raii/README.md).
+
 ## 02 value-semantics
+
+### Worum es geht
+
+Ein Wert enthält seine Daten selbst und hält sie mit seiner Lebensdauer zusammen. Im klassischen C++ werden Ergebnisse oft über Out-Parameter hinausgereicht, und Objekte merken sich Adressen fremder Daten. Beides spart scheinbar Kopien und verschiebt Verantwortung zum Aufrufer: Er muss Speicher bereitstellen, ihn richtig vorbelegen, darf Ein- und Ausgabe nicht vermischen und muss dafür sorgen, dass die Daten lange genug leben. Nichts davon steht in der Signatur.
+
+Die neue Frage lautet nicht „Wie vermeide ich die Kopie?“, sondern „Wem gehören die Daten?“. Gehören sie dem Ergebnis, wird es per Wert zurückgegeben. Gehören sie dem Objekt, enthält das Objekt sie per Wert.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-out-param`](examples/02-value-semantics/a-out-param/) | Out-Parameter, der vorbelegt sein muss: der zweite Aufruf mischt zwei Messblöcke |
+| [`b-shared-buffer`](examples/02-value-semantics/b-shared-buffer/) | Frames, die sich nur die Adresse des Empfangspuffers merken: dreimal dieselbe Nachricht |
+| [`c-copy-count`](examples/02-value-semantics/c-copy-count/) | Wie oft wirklich kopiert wird, gezählt |
+
+**Frage an dich:** Wie viele Kopien entstehen bei `Probe b = make_named();`? Erst vermuten, dann `c-copy-count` laufen lassen.
+
+### Übung
+
+Pfad: [`exercises/02-value-semantics`](exercises/02-value-semantics/), Aufgabenstellung in [`task.md`](exercises/02-value-semantics/task.md).
+
+Eine Kanalkonfiguration wird über Out-Parameter aufgebaut, und zwei Werte in der Ausgabe sind falsch. Du findest die Ursachen durch Lesen und stellst dann auf Rückgabe per Wert um.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/02-value-semantics/README.md`](examples/02-value-semantics/README.md).
 
 ## 03 move
 

@@ -2,12 +2,158 @@
 
 ## Worum es geht
 
+Ein Wert ist ein Objekt, das seine Daten selbst enthält und sie mit seiner
+Lebensdauer zusammenhält. Wer einen Wert hat, muss nicht fragen, wem die
+Daten gehören, wie lange sie gültig sind und wer sie noch verändert. Die
+Antwort ist immer: dem Wert, so lange wie der Wert, niemand sonst.
+
+Im klassischen C++ werden Ergebnisse oft über Zeiger hinausgereicht
+(Out-Parameter), und Objekte merken sich Adressen fremder Daten statt der
+Daten selbst. Beides spart scheinbar Kopien. Es verschiebt aber
+Verantwortung zum Aufrufer: Er muss Speicher bereitstellen, ihn richtig
+vorbelegen, darf ihn nicht gleichzeitig als Eingabe benutzen und muss
+dafür sorgen, dass die Daten hinter der Adresse lange genug leben. Nichts
+davon steht in der Signatur.
+
+Baustein 01 hat gezeigt, dass der Besitzer einer Ressource ein Objekt sein
+soll. Baustein 02 zieht die Folgerung für Daten: Das Objekt, das Daten
+besitzt, ist ein Wert, und Werte werden zurückgegeben und kopiert, nicht
+über Adressen geteilt.
+
 ## Die Denkumstellung
+
+Die alte Frage lautet: *Wie vermeide ich die Kopie?* Die Antwort ist ein
+Zeiger, und mit ihm kommen die Fragen nach Vorbelegung, Aliasing und
+Lebensdauer.
+
+Die neue Frage lautet: *Wem gehören die Daten?* Gehören sie dem Ergebnis,
+wird das Ergebnis per Wert zurückgegeben. Gehören sie dem Objekt, enthält
+das Objekt sie per Wert.
+
+Drei Verschiebungen gehören dazu:
+
+- **Rückgabe statt Out-Parameter.** Die Funktion legt das Ergebnis selbst an
+  und belegt es vollständig. Der Aufrufer kann es `const` machen.
+- **Daten statt Adressen in Objekten.** Ein Objekt, das sich nur eine Adresse
+  merkt, teilt seine Daten mit jemandem, den es nicht kennt.
+- **Kopien zählen statt vermuten.** Rückgabe per Wert kostet in den meisten
+  Fällen gar keine Kopie (C++17 garantiert es für einen Teil der Fälle). Wo
+  wirklich kopiert wird, ist es bei kleinen Objekten billiger als die
+  Indirektion, die man sich sonst einhandelt.
 
 ## Beispiele
 
+Jedes Beispiel ist ein eigenständiges Teilprojekt.
+
+### a-out-param: Statistik über Messblöcke
+
+Pfad: [`a-out-param/before`](a-out-param/before/main.cpp), [`a-out-param/after`](a-out-param/after/main.cpp)
+
+`compute_stats` schreibt Minimum, Maximum, Summe und Anzahl in einen
+Out-Parameter. In `before` verlässt sich die Funktion darauf, dass der
+Aufrufer die Struktur vorher richtig vorbelegt hat. Beim ersten Block stimmt
+das. Beim zweiten Block wird dieselbe Variable wiederverwendet, und das
+Ergebnis mischt beide Blöcke: `min=11 mittel=17` statt `min=20 mittel=21`.
+
+In `after` gibt `compute_stats` ein `Stats` zurück und belegt es selbst vor.
+Der Aufrufer bekommt zwei `const`-Werte.
+
+```cpp
+const Stats s2 = compute_stats(block2, 4);
+```
+
+Frage im Seminar: Wo steht in `before`, wie `s` vor dem Aufruf aussehen muss?
+
+### b-shared-buffer: Frames aus einem Empfangspuffer
+
+Pfad: [`b-shared-buffer/before`](b-shared-buffer/before/main.cpp), [`b-shared-buffer/after`](b-shared-buffer/after/main.cpp)
+
+Drei Nachrichten kommen nacheinander im selben Empfangspuffer an und werden
+in eine Warteschlange gestellt. In `before` merkt sich ein `Frame` nur die
+Adresse des Puffers. Am Ende zeigen alle drei Frames auf die letzte
+Nachricht: dreimal `MSG 2`.
+
+In `after` enthält ein `Frame` ein `std::array<char, 32>` (C++11). Das
+Anlegen kopiert die Daten, 40 Bytes pro Frame. Dafür gehört jedem Frame
+seine Nachricht, so lange er lebt.
+
+Frage im Seminar: Was passiert in `before`, wenn die Warteschlange länger
+lebt als der Empfangspuffer?
+
+### c-copy-count: Wie oft wird wirklich kopiert?
+
+Pfad: [`c-copy-count/demo`](c-copy-count/demo/main.cpp)
+
+Ein Typ `Probe` mit 256 Bytes Nutzlast zählt jede Kopie. Gezählt wird bei
+Rückgabe eines unbenannten Objekts, eines benannten Objekts, Übergabe per
+Wert, Übergabe per `const&` und Zuweisung. Normal gebaut wird nur bei der
+Übergabe per Wert kopiert und bei der Zuweisung zugewiesen. Mit
+`-fno-elide-constructors` (nur GCC) sieht man, welche Kopien der Compiler
+sonst einspart und welche der Standard seit C++17 verbietet.
+
+Frage im Seminar: Wie viele Kopien erwartest du bei `Probe b = make_named();`?
+
 ## Übung
+
+Pfad: [`exercises/02-value-semantics`](../../exercises/02-value-semantics/). Aufgabenstellung in
+[`task.md`](../../exercises/02-value-semantics/task.md), Startpunkt in
+[`start/`](../../exercises/02-value-semantics/start/main.cpp).
+
+Eine Kanalkonfiguration wird über zwei Funktionen mit Out-Parametern
+aufgebaut. Zwei der Ausgaben sind falsch. Du findest die Ursachen durch
+Lesen und stellst dann auf Rückgabe per Wert um.
 
 ## Stolpersteine
 
+**Rückgabe per Wert ist nicht automatisch kopierfrei.** Seit C++17 ist die
+Kopie garantiert weg, wenn ein unbenanntes Objekt zurückgegeben wird
+(`return Stats{...};`). Bei einem benannten lokalen Objekt (`return s;`)
+darf der Compiler die Kopie weglassen (NRVO), muss aber nicht. GCC und MSVC
+tun es bei eingeschalteter Optimierung in einfachen Fällen. Wird es nicht
+weggelassen, wird seit C++11 verschoben statt kopiert, wenn der Typ das
+kann. Das ist Baustein 03.
+
+**Große Werte brauchen Stack.** Ein Ergebnis von 4 KB per Wert liegt auf dem
+Stack des Aufrufers. Mit kleinen Task-Stacks auf einem Controller ist das
+eine echte Grenze, unabhängig davon, ob kopiert wird.
+
+**Übergabe per Wert kopiert wirklich.** Für Eingaben, die nur gelesen werden,
+ist `const T&` richtig, sobald `T` größer als zwei, drei Maschinenworte ist.
+Für kleine Typen wie `Range` ist die Übergabe per Wert genauso gut oder
+besser.
+
+**Nie eine Referenz auf ein lokales Objekt zurückgeben.** `const Stats&
+compute_stats(...)` mit `return s;` gibt eine Referenz auf ein Objekt
+zurück, das beim Verlassen der Funktion zerstört wird. Das ist undefined
+behavior. GCC warnt mit `-Wreturn-local-addr` (Standard an), MSVC mit
+C4172.
+
+**Ein `const`-Rückgabetyp verhindert Move.** `const Stats compute_stats()`
+sieht nach mehr Sicherheit aus, verhindert aber ab C++11, dass das Ergebnis
+verschoben werden kann. `const` gehört an die Variable des Aufrufers, nicht
+an den Rückgabetyp.
+
+**Kopierte Zeiger sind keine kopierten Daten.** Ein Objekt mit einem
+Zeiger-Member wird beim Kopieren flach kopiert: Beide Kopien zeigen auf
+dieselben Daten. Genau das passiert in `b-shared-buffer/before`, nur ohne
+dass jemand eine Kopie hingeschrieben hätte.
+
 ## Diskussionspunkte
+
+**„Kopieren ist teuer, deshalb überall Zeiger.“** Nachzählen statt
+behaupten: `c-copy-count` zeigt, dass bei der Rückgabe in der Regel gar
+nicht kopiert wird. Wo kopiert wird, sind es bei `Frame` 40 Bytes, das ist
+ein Bruchteil eines Cache-Misses. Teuer ist der Fehler in `b-shared-buffer`.
+
+**„Out-Parameter sind bei uns Konvention.“** Viele C-APIs liefern über
+Out-Parameter, und das bleibt so. Die Frage ist, ob eigener neuer Code das
+auch muss. Eine dünne Hülle um die C-Funktion, die einen Wert zurückgibt,
+kostet eine Zeile.
+
+**„Und wie melde ich dann einen Fehler?“** Berechtigte Frage, wenn der
+Rückgabewert bisher der Fehlercode war. Das ist Baustein 05. Bis dahin:
+Funktionen, die nicht scheitern können, gibt es mehr, als man denkt.
+
+**Die Abschlussfrage für den Baustein:** Such in deinem Projekt eine
+Funktion mit Out-Parameter. Was muss der Aufrufer vor dem Aufruf tun, und
+wo steht das?
