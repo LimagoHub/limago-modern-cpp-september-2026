@@ -269,6 +269,28 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/03-move/READ
 
 ## 04 types-invariants
 
+### Worum es geht
+
+Eine Invariante ist eine Aussage über ein Objekt, die gilt, solange es lebt: Der Port ist konfiguriert, die Stützstellen sind sortiert, der Puls ist nicht länger als die Periode. Im klassischen C++ stehen solche Regeln im Kommentar, und ob sie gelten, hängt davon ab, dass jeder Aufrufer sie kennt. Hier wandern sie in den Typ: Der Konstruktor stellt die Invariante her (`init()` verschwindet), `enum class` und starke Typen wie `std::chrono` verhindern ungültige und vertauschte Werte, `const` und private Member schützen den Rest. Objektorientierung ohne Vererbung.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-init-method`](examples/04-types-invariants/a-init-method/) | `init()` mit vertauschten Argumenten und vergessenem Aufruf, dagegen ein Konstruktor, der nicht scheitern kann |
+| [`b-strong-types`](examples/04-types-invariants/b-strong-types/) | Sekunden statt Millisekunden, vertauschte `int`-Parameter, dagegen `std::chrono` und kleine eigene Typen |
+| [`c-const-invariant`](examples/04-types-invariants/c-const-invariant/) | Ein Getter gibt das Innere heraus und die Sortierung geht kaputt, dagegen `const` und eine prüfende Änderungsfunktion |
+
+**Frage an dich:** Such in deinem Projekt eine Klasse mit `init()`. Was passiert, wenn man sie vorher benutzt?
+
+### Übung
+
+Pfad: [`exercises/04-types-invariants`](exercises/04-types-invariants/), Aufgabenstellung in [`task.md`](exercises/04-types-invariants/task.md).
+
+Ein PWM-Ausgang mit öffentlichen Feldern, `init()` und `int` für alles liefert drei falsche Ausgaben. Du verlegst die Regeln aus dem Kommentar in den Typ.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/04-types-invariants/README.md`](examples/04-types-invariants/README.md).
+
 ## 05 error-handling
 
 ## 06 compile-time
