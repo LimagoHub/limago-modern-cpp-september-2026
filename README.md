@@ -25,6 +25,7 @@ Der rote Faden:
 8. [08 undefined-behavior](#08-undefined-behavior)
 9. [09 concurrency-overview](#09-concurrency-overview)
 10. [10 cpp17-delta](#10-cpp17-delta)
+11. [Anhang](#anhang)
 
 ## Wie dieses Repo benutzt wird
 
@@ -255,3 +256,20 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/02-value-sem
 ## 09 concurrency-overview
 
 ## 10 cpp17-delta
+
+## Anhang
+
+Themen aus dem C++14-Kurs von 2021, die in den Bausteinen keinen eigenen Platz haben. Sie sind zum Nachlesen und für Fragen im Seminar gedacht, ohne Übung. Jedes Beispiel ist überarbeitet: realistische Domäne statt Demo-Klassen, und wo das Original einen Fehler hatte, ist er jetzt der Gegenstand des Beispiels.
+
+| Anhang | Zeigt | Ab |
+|---|---|---|
+| [`A1-chrono`](examples/A1-chrono/) | Zeiteinheiten im Typ statt im Kommentar; `steady_clock` zum Messen | C++11, Literale C++14 |
+| [`A2-random`](examples/A2-random/) | `rand() % n` ist verzerrt; Engine portabel, Verteilung nicht | C++11 |
+| [`A3-async`](examples/A3-async/) | Ergebnis und Exception über `future`; verworfenes `future` serialisiert | C++11 |
+| [`A4-condition-variable`](examples/A4-condition-variable/) | Warten statt Pollen; Warteschlange als Klasse mit `close()` | C++11, `optional` C++17 |
+| [`A5-weak-ptr`](examples/A5-weak-ptr/) | Cache, der beobachtet statt besitzt; `lock()` statt `expired()` | C++11 |
+| [`A6-function-bind`](examples/A6-function-bind/) | Lambda statt `bind`; `remove_if` ohne `erase`; Kosten von `std::function` | C++11/14 |
+| [`A7-unordered-hash`](examples/A7-unordered-hash/) | Schlüssel als Typ; schlechter Hash, der nur mit GCC auffällt | C++11, structured bindings C++17 |
+| [`A8-variadic`](examples/A8-variadic/) | Rekursion (C++11) gegen Fold Expression (C++17) | C++11/17 |
+
+Die Beispiele bauen mit GCC 13.1 und MSVC 19.41. Wo sich die Ausgaben unterscheiden (A2, A6, A7), ist das Absicht und in der README des Beispiels erklärt.
