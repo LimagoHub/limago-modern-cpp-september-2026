@@ -350,6 +350,28 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/06-compile-t
 
 ## 07 expressing-intent
 
+### Worum es geht
+
+Eine Indexschleife sagt, wie über Daten gelaufen wird, aber nicht, was dabei herauskommen soll. Zeiger plus Länge sind zwei Parameter, deren Zusammenhang nur in der Doku steht. Modernes C++ gibt den häufigen Fällen Namen und Typen: Algorithmen mit Lambdas statt Indexschleifen, `std::array` statt C-Array, `std::string_view` (C++17) und eine Span statt Zeiger plus Länge. Nichts davon allokiert. `std::span` ist erst C++20, deshalb liegt eine kleine eigene `Span<T>` in C++11 bei.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-loops-algorithms`](examples/07-expressing-intent/a-loops-algorithms/) | Vier Indexschleifen, eine überspringt ein Element, dagegen `remove_if`, `count_if`, `min_element`, `find` |
+| [`b-array-span`](examples/07-expressing-intent/b-array-span/) | `sizeof` auf Array-Parameter und eine vergessene Längenkorrektur, dagegen `std::array` und `Span` mit `subspan` |
+| [`c-string-view`](examples/07-expressing-intent/c-string-view/) | `strtok` und Festpuffer schneiden ab und zerstören die Zeile, dagegen `string_view` und `from_chars` ohne Kopie |
+
+**Frage an dich:** Nimm eine Funktion aus deinem Projekt mit einer Indexschleife. Welcher Algorithmus beschreibt, was sie tut?
+
+### Übung
+
+Pfad: [`exercises/07-expressing-intent`](exercises/07-expressing-intent/), Aufgabenstellung in [`task.md`](exercises/07-expressing-intent/task.md).
+
+Das Ereignisprotokoll eines Geräts wird mit vier Indexschleifen über Zeiger und Anzahl ausgewertet, und eine liest an der falschen Stelle. Du ersetzt Array, Parameter und Schleifen durch `std::array`, `Span` und Algorithmen.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/07-expressing-intent/README.md`](examples/07-expressing-intent/README.md).
+
 ## 08 undefined-behavior
 
 ## 09 concurrency-overview
