@@ -1,6 +1,6 @@
 #include "pool.hpp"
 // Variante 1: genau ein Pool im System -> Deleter ohne Zustand
-BufferPool g_pool("G");
+BufferPool g_pool{"G"};
 struct GlobalPoolDeleter {
     void operator()(Buffer* b) const { g_pool.give_back(b); }
 };
@@ -15,7 +15,7 @@ BufferPool* pool_of(const std::shared_ptr<Buffer>& s) {
 int main() {
     { GBuffer g(g_pool.take()); std::printf("in_use G = %d\n", g_pool.in_use()); }
     std::printf("in_use G = %d\n", g_pool.in_use());
-    BufferPool x("X");
+    BufferPool x{"X"};
     std::shared_ptr<Buffer> s = acquire(x);
     std::printf("pool_of(s) == &x: %d\n", pool_of(s) == &x);
     std::shared_ptr<Buffer> m = std::make_shared<Buffer>();

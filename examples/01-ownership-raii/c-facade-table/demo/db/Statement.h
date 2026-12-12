@@ -16,7 +16,7 @@ namespace db {
      */
     class Statement {
     public:
-        explicit Statement(std::shared_ptr<const Database> database) : database(std::move(database)) {}
+        explicit Statement(std::shared_ptr<const Database> database) : database{std::move(database)} {}
 
         auto executeQuery(const std::string &sql) -> std::unique_ptr<ResultSet> {
             std::string normalized = sql;

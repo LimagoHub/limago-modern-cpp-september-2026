@@ -64,6 +64,8 @@ Im `after/`-Code gilt die hohe Warnstufe (MSVC `/W4 /permissive-`, GCC `-Wall -W
 
 Der `before/`-Code ist so geschrieben, wie ein sorgfältiger Entwickler es in C++98 getan hätte: Klassen, Referenzen, `std::` dort, wo Heap erlaubt ist. Er übersetzt mit `-std=c++98`. Reines C steht nur dort, wo es auch in C++-Projekten die Regel ist: Makros, `goto`-Aufräumen in Treibercode, C-APIs der Hardware- und Betriebssystemschicht. Ausnahme ist `03-move/b-sample-buffer`, das zeigt eine Rule of Five im Stil von C++11.
 
+Im `after/`- und `solution/`-Code wird mit `{}` initialisiert, auch in Konstruktor-Initialisierungslisten. Runde Klammern stehen nur bei Containern, weil `std::vector<int> v{3}` etwas anderes ist als `v(3)`. Begründung und Ausnahmen: [`examples/06-compile-time/README.md`](examples/06-compile-time/README.md#stolpersteine).
+
 ### Skripte
 
 Beide liegen unter `templates/`:
@@ -199,9 +201,9 @@ Pfad: [`examples/01-ownership-raii/b-cleanup/before`](examples/01-ownership-raii
 In `after` hat jede Ressource einen Besitzer-Typ (`FilePtr`, `BufPtr`, `ConnPtr`). Die Funktion enthält nur noch frühe `return false`:
 
 ```cpp
-FilePtr f(std::fopen(path, "r"));
+FilePtr f{std::fopen(path, "r")};
 if (!f) return false;
-ConnPtr conn(conn_open());
+ConnPtr conn{conn_open()};
 if (conn_send(conn.get(), buf.get(), n, fail) != 0) return false;  // kein Cleanup nötig
 ```
 

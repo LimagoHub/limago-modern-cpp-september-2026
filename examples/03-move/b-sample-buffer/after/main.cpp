@@ -11,17 +11,17 @@ static int g_copies = 0;
 
 class SampleBuffer {
 public:
-    explicit SampleBuffer(std::size_t cap = 4) : data_(new int[cap]), cap_(cap), size_(0) { ++g_live; }
+    explicit SampleBuffer(std::size_t cap = 4) : data_{new int[cap]}, cap_{cap}, size_{0} { ++g_live; }
     ~SampleBuffer() { if (data_) { delete[] data_; --g_live; } }
 
-    SampleBuffer(const SampleBuffer& o) : data_(new int[o.cap_]), cap_(o.cap_), size_(o.size_) {
+    SampleBuffer(const SampleBuffer& o) : data_{new int[o.cap_]}, cap_{o.cap_}, size_{o.size_} {
         ++g_live; ++g_copies;
         for (std::size_t i = 0; i < size_; ++i) data_[i] = o.data_[i];
     }
     SampleBuffer(SampleBuffer&& o) noexcept
-        : data_(std::exchange(o.data_, nullptr)),         // std::exchange: C++14
-          cap_(std::exchange(o.cap_, 0)),
-          size_(std::exchange(o.size_, 0)) {}
+        : data_{std::exchange(o.data_, nullptr)},         // std::exchange: C++14
+          cap_{std::exchange(o.cap_, 0)},
+          size_{std::exchange(o.size_, 0)} {}
 
     // Eine Zuweisung fuer beide Faelle: Der Parameter wird kopiert oder
     // verschoben, dann getauscht. Der alte Inhalt stirbt mit dem Parameter.

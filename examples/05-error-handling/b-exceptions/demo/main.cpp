@@ -14,7 +14,7 @@ int checksum(const hw::Buffer& b) {
 // Nur Ablauf, keine Fehlerbehandlung.
 int read_block(int addr) {
     BusLock lock;
-    Device dev(addr);
+    Device dev{addr};
     PoolBuffer buf = take_buffer();
     dev.read(*buf);
     return checksum(*buf);

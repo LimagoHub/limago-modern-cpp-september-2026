@@ -14,7 +14,7 @@ public:
 
 class FlashTransaction {
 public:
-    explicit FlashTransaction(int slot) : h_(flash::begin(slot)) {}
+    explicit FlashTransaction(int slot) : h_{flash::begin(slot)} {}
     ~FlashTransaction() { if (h_ >= 0) flash::abort(h_); }
     FlashTransaction(const FlashTransaction&) = delete;
     FlashTransaction& operator=(const FlashTransaction&) = delete;
@@ -31,7 +31,7 @@ enum class SaveError { none, slot_busy, invalid_record };
 
 SaveError save_records(int slot, const flash::Record* r, int n) {
     BusLock lock;                       // zuerst angelegt, zuletzt freigegeben
-    FlashTransaction tx(slot);
+    FlashTransaction tx{slot};
     if (!tx.valid()) return SaveError::slot_busy;
 
     for (int i = 0; i < n; ++i)

@@ -17,7 +17,7 @@ public:
 
 class Device {
 public:
-    explicit Device(int addr) : fd_(hw::dev_open(addr)) {
+    explicit Device(int addr) : fd_{hw::dev_open(addr)} {
         if (fd_ < 0) throw std::runtime_error("Geraet antwortet nicht");
     }
     ~Device() { hw::dev_close(fd_); }       // fd_ ist immer gueltig
@@ -36,7 +36,7 @@ struct BufGive { void operator()(hw::Buffer* b) const { hw::buf_give(b); } };
 using PoolBuffer = std::unique_ptr<hw::Buffer, BufGive>;
 
 inline PoolBuffer take_buffer() {
-    PoolBuffer b(hw::buf_take());
+    PoolBuffer b{hw::buf_take()};
     if (!b) throw std::runtime_error("kein Puffer frei");
     return b;
 }

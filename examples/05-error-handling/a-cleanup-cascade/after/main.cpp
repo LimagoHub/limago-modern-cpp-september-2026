@@ -12,7 +12,7 @@ struct ReadResult {
 
 ReadResult read_block(int addr) {
     BusLock lock;
-    Device dev(addr);
+    Device dev{addr};
     if (!dev.valid()) return {ReadError::no_device, 0};
 
     PoolBuffer buf = take_buffer();

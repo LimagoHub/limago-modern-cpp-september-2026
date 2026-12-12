@@ -77,7 +77,7 @@ enthält danach keine einzige Prüfung mehr:
 ```cpp
 int read_block(int addr) {
     BusLock lock;
-    Device dev(addr);
+    Device dev{addr};
     PoolBuffer buf = take_buffer();
     dev.read(*buf);
     return checksum(*buf);

@@ -7,7 +7,7 @@ void dev_close_fd(int /*fd*/) { --g_open_devices; }
 
 class DeviceHandle {
 public:
-    explicit DeviceHandle(int fd) noexcept : fd_(fd) {}
+    explicit DeviceHandle(int fd) noexcept : fd_{fd} {}
     ~DeviceHandle() { if (fd_ >= 0) dev_close_fd(fd_); }
     DeviceHandle(const DeviceHandle&) = delete;
     DeviceHandle& operator=(const DeviceHandle&) = delete;
@@ -18,7 +18,7 @@ private:
 };
 
 DeviceHandle open_device(const char* port, bool ok) {
-    return DeviceHandle(dev_open_fd(port, ok));   // ab C++17: garantierte copy elision
+    return DeviceHandle{dev_open_fd(port, ok)};   // ab C++17: garantierte copy elision
 }
 
 int use(bool ok) {

@@ -16,7 +16,7 @@ namespace db {
      */
     class ResultSet {
     public:
-        explicit ResultSet(std::shared_ptr<const Database> database) : database(std::move(database)) {}
+        explicit ResultSet(std::shared_ptr<const Database> database) : database{std::move(database)} {}
 
         auto next() -> bool {
             // Hinter der letzten Zeile bleibt der Cursor stehen, next() liefert dann immer false.
@@ -39,7 +39,7 @@ namespace db {
         }
 
         auto getMetaData() const -> ResultSetMetaData {
-            return ResultSetMetaData(database->getColumns());
+            return ResultSetMetaData{database->getColumns()};
         }
 
     private:

@@ -7,7 +7,7 @@ enum class DataBits { seven, eight };
 
 class Uart {
 public:
-    Uart(Baud baud, DataBits bits) : baud_(baud), bits_(bits) {}
+    Uart(Baud baud, DataBits bits) : baud_{baud}, bits_{bits} {}
 
     void send(const char* msg) const {
         std::printf("  [%s] gesendet mit %d Baud, %d Datenbits\n", msg,
@@ -21,10 +21,10 @@ private:
 };
 
 int main() {
-    const Uart debug(Baud::b115200, DataBits::eight);
+    const Uart debug{Baud::b115200, DataBits::eight};
     debug.send("start");
 
-    const Uart modem(Baud::b115200, DataBits::eight);
+    const Uart modem{Baud::b115200, DataBits::eight};
     // const Uart bad(DataBits::eight, Baud::b115200);   // Fehler: vertauscht
     // const Uart bad(8, 115200);                        // Fehler: kein int
     modem.send("AT");

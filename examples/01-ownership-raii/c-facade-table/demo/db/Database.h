@@ -25,8 +25,8 @@ namespace db {
                 "e52e2d74-8f74-49b5-8027-42c68acd03cc;Aharon;Adam\n"
                 "b098cd16-8e2c-40b1-84ed-45e8cfa8f405;Chicky;Haskew\n"
                 "1c6e7b9f-097b-4d6a-a736-75b65054efaf;Modestia;Pritty\n";
-            auto database = std::shared_ptr<Database>(new Database());
-            std::istringstream in(text);
+            auto database = std::shared_ptr<Database>{new Database()};
+            std::istringstream in{text};
             std::string line;
             bool header = true;
             while (std::getline(in, line)) {
@@ -50,7 +50,7 @@ namespace db {
 
         static auto split(const std::string &line) -> Row {
             Row cells;
-            std::istringstream stream(line);
+            std::istringstream stream{line};
             std::string cell;
             while (std::getline(stream, cell, ';')) {
                 cells.push_back(cell);

@@ -7,7 +7,7 @@
 
 class Device {
 public:
-    explicit Device(std::string path) : path_(std::move(path)) { std::printf("open  %s\n", path_.c_str()); }
+    explicit Device(std::string path) : path_{std::move(path)} { std::printf("open  %s\n", path_.c_str()); }
     ~Device() { std::printf("close %s\n", path_.c_str()); }
     Device(const Device&) = delete;
     Device& operator=(const Device&) = delete;

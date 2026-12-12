@@ -167,9 +167,9 @@ der Freigabe ist die umgekehrte Reihenfolge der Deklaration, das garantiert die
 Sprache.
 
 ```cpp
-FilePtr f(std::fopen(path, "r"));
+FilePtr f{std::fopen(path, "r")};
 if (!f) return false;
-ConnPtr conn(conn_open());
+ConnPtr conn{conn_open()};
 if (conn_send(conn.get(), buf.get(), n, fail) != 0) return false;  // kein Cleanup nötig
 ```
 
@@ -452,9 +452,9 @@ using FilePtr = std::unique_ptr<FILE, FileCloser>;
 static_assert(sizeof(DevicePtr) == sizeof(Device*), "Deleter kostet nichts");
 
 int capture(const char* port, const char* file, int fail_at) {
-    DevicePtr dev(dev_open(port, fail_at));
+    DevicePtr dev{dev_open(port, fail_at)};
     if (!dev) return -1;
-    FilePtr out(tracked_fopen(file, "wb"));   // nach dev: wird zuerst geschlossen
+    FilePtr out{tracked_fopen(file, "wb")};   // nach dev: wird zuerst geschlossen
     if (!out) return -2;
     std::uint8_t block[64];
     for (int i = 0; i < 4; ++i) {
@@ -552,7 +552,7 @@ void dev_close_fd(int /*fd*/) { --g_open_devices; }
 
 class DeviceHandle {
 public:
-    explicit DeviceHandle(int fd) noexcept : fd_(fd) {}
+    explicit DeviceHandle(int fd) noexcept : fd_{fd} {}
     ~DeviceHandle() { if (fd_ >= 0) dev_close_fd(fd_); }
     DeviceHandle(const DeviceHandle&) = delete;
     DeviceHandle& operator=(const DeviceHandle&) = delete;
@@ -563,7 +563,7 @@ private:
 };
 
 DeviceHandle open_device(const char* port, bool ok) {
-    return DeviceHandle(dev_open_fd(port, ok));   // ab C++17: garantierte copy elision
+    return DeviceHandle{dev_open_fd(port, ok)};   // ab C++17: garantierte copy elision
 }
 
 int use(bool ok) {

@@ -6,8 +6,8 @@
 struct Probe {
     int value = 0;
     Probe() = default;
-    Probe(const Probe& o) : value(o.value) { ++copies; }
-    Probe(Probe&& o) noexcept : value(o.value) { o.value = -1; ++moves; }
+    Probe(const Probe& o) : value{o.value} { ++copies; }
+    Probe(Probe&& o) noexcept : value{o.value} { o.value = -1; ++moves; }
     static int copies;
     static int moves;
 };

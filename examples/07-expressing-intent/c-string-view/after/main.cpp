@@ -36,5 +36,5 @@ void handle(std::string_view line) {
 int main() {
     // Der Empfangspuffer enthaelt 16 gueltige Zeichen, dahinter Reste.
     const char rx[] = "SET CALIBRATE 12#3a#";
-    handle(std::string_view(rx, 16));
+    handle(std::string_view{rx, 16});
 }

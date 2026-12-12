@@ -19,13 +19,13 @@ using ConnPtr = std::unique_ptr<Connection, ConnCloser>;
 
 // fail_at: 0 = kein Fehler, 1 = erstes Senden scheitert, 2 = zweites Senden scheitert.
 bool send_report(const char* path, int fail_at) {
-    FilePtr f(std::fopen(path, "r"));
+    FilePtr f{std::fopen(path, "r")};
     if (!f) return false;
     ++g_file;
-    BufPtr buf(new char[256]);
+    BufPtr buf{new char[256]};
     ++g_buf;
     std::size_t n = std::fread(buf.get(), 1, 256, f.get());
-    ConnPtr conn(conn_open());
+    ConnPtr conn{conn_open()};
     if (conn_send(conn.get(), "HEADER", 6, fail_at == 1) != 0) return false;
     if (conn_send(conn.get(), buf.get(), n, fail_at == 2) != 0) return false;
     return true;  // Freigabe in umgekehrter Reihenfolge: conn, buf, f

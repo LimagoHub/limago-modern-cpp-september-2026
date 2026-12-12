@@ -14,7 +14,7 @@ public:
 
 class FlashTransaction {
 public:
-    explicit FlashTransaction(int slot) : h_(flash::begin(slot)) {
+    explicit FlashTransaction(int slot) : h_{flash::begin(slot)} {
         if (h_ < 0) throw std::runtime_error("Slot belegt");
     }
     ~FlashTransaction() { if (h_ >= 0) flash::abort(h_); }
@@ -32,7 +32,7 @@ private:
 
 void save_records(int slot, const flash::Record* r, int n) {
     BusLock lock;
-    FlashTransaction tx(slot);          // wirft: lock wird trotzdem freigegeben
+    FlashTransaction tx{slot};          // wirft: lock wird trotzdem freigegeben
     for (int i = 0; i < n; ++i) tx.write(r[i]);
     tx.commit();
 }

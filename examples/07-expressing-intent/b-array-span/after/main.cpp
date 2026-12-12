@@ -18,7 +18,7 @@ void clear_frame(Frame& frame) { frame.fill(0); }
 Span<std::uint8_t> receive(Frame& frame) {
     const std::array<std::uint8_t, 9> wire = {0xA5, 0x01, 0x00, 0x04, 10, 20, 30, 40, 100};
     std::memcpy(frame.data(), wire.data(), wire.size());
-    return Span<std::uint8_t>(frame).first(wire.size());
+    return Span<std::uint8_t>{frame}.first(wire.size());
 }
 
 bool checksum_ok(Span<const std::uint8_t> frame) {

@@ -3,7 +3,7 @@
 #include "pool.hpp"
 
 int main() {
-    BufferPool x("X"), y("Y");
+    BufferPool x{"X"}, y{"Y"};
     PoolBuffer a = acquire(x);
     PoolBuffer b = acquire(y);
 

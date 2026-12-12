@@ -36,7 +36,7 @@ bool in_order(Log log) {
 // Index des letzten Fehlers, -1 wenn keiner. Rueckwaerts suchen heisst:
 // vorwaerts ueber reverse_iterator (C++98) suchen.
 int last_error(Log log) {
-    const std::reverse_iterator<const Event*> rbegin(log.end()), rend(log.begin());
+    const std::reverse_iterator<const Event*> rbegin{log.end()}, rend{log.begin()};
     const auto it = std::find_if(rbegin, rend, is_error);
     if (it == rend) return -1;
     return static_cast<int>(std::distance(log.begin(), it.base())) - 1;   // base() zeigt eins dahinter
@@ -48,7 +48,7 @@ int main() {
         {100, 0x8001, 40}, {250, 0x0002, 0}, {300, 0x0003, 0}, {420, 0x8004, 15},
         {500, 0x0001, 0},  {610, 0x0002, 0}, {700, 0x0005, 0}, {820, 0x0003, 0},
         {90,  0x8009, 99}, {95,  0x0001, 0}}};
-    const Log log = Log(storage).first(8);   // nur die gueltigen
+    const Log log = Log{storage}.first(8);   // nur die gueltigen
 
     std::printf("Fehler:        %d\n", count_errors(log));
     std::printf("Ausfallzeit:   %u ms\n", total_downtime(log));

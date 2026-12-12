@@ -9,8 +9,8 @@ void set_timeout(milliseconds timeout) {     // std::chrono: C++11
     std::printf("  Timeout: %lld ms\n", static_cast<long long>(timeout.count()));
 }
 
-struct Channel { explicit Channel(int v) : value(v) {} int value; };
-struct Gain    { explicit Gain(int v) : value(v) {} int value; };
+struct Channel { explicit Channel(int v) : value{v} {} int value; };
+struct Gain    { explicit Gain(int v) : value{v} {} int value; };
 
 void configure(Channel channel, Gain gain) {
     std::printf("  Kanal %d mit Verstaerkung %d\n", channel.value, gain.value);

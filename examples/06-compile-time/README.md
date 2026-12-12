@@ -154,6 +154,35 @@ eine Warnung aus (`-Wnarrowing`, standardmäßig an), obwohl der Standard das
 Programm für fehlerhaft erklärt. Mit `-pedantic-errors` wird daraus ein
 Fehler.
 
+**`{}` oder `()`: die Regel im Kurscode.** Im `after`- und
+`solution`-Code wird mit `{}` initialisiert, in der Initialisierungsliste
+eines Konstruktors genauso wie bei Variablen und Temporärobjekten:
+`fd_{hw::dev_open(addr)}`, `Device dev{addr};`, `FilePtr{f}`. Der Gewinn:
+Liefert `dev_open` eines Tages `long` oder wird `fd_` ein `int16_t`, meldet
+sich der Compiler, statt still abzuschneiden. Nebenbei verschwindet der
+„most vexing parse“: `Device dev();` deklariert eine Funktion,
+`Device dev{};` ein Objekt. Runde Klammern bleiben nur, wo `{}` etwas
+anderes bedeutet:
+
+- **Container mit `std::initializer_list`-Konstruktor.**
+  `std::vector<int> v{3};` ist ein Element mit Wert 3, `v(3)` sind drei
+  Nullen. `std::vector<unsigned char> block(4096, 0x5A);` (Anhang A3)
+  muss deshalb rund bleiben, mit `{}` wären es zwei Elemente. Im Kurscode
+  stehen Container deshalb immer mit `()`, auch dort, wo `{}` dasselbe
+  täte, damit man beim Lesen nicht nachdenken muss.
+- **`std::array` aus einem anderen `std::array`.** `payload{o.payload}`
+  kopiert mit GCC 13 auch im C++11-Modus, ältere Compiler haben es als
+  Aggregat-Initialisierung des ersten Elements gelesen (Core Issue 1467,
+  als Defekt nachträglich für C++11 behoben). Im Kurscode steht hier `()`.
+
+Zwei Dinge, die bei älteren Toolchains anders sind: `auto x{1};` war bis
+C++14 nach Standard eine `std::initializer_list<int>`, seit N3922 (C++17,
+von GCC ab Version 5 auch in den älteren Modi angewandt) ist es ein `int`.
+Und ein Referenz-Member mit `{}` initialisiert hat in C++11 nach der
+ursprünglichen Formulierung ein temporäres Objekt gebunden statt des
+Arguments (Core Issue 1288, behoben in C++14). Wer im Zoo C++11-Compiler
+von vor 2014 hat, schreibt Referenz-Member mit `()`.
+
 **Makros sind nicht weg.** `#include`, Include-Guards, bedingte
 Übersetzung (`#ifdef`) und Hersteller-Header bleiben. Ersetzt werden
 Konstanten, Berechnungen und generischer Code.

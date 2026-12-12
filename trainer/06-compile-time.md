@@ -216,6 +216,37 @@ Template etwas anderes ist als `Device&&` in einer normalen Funktion, und
 dass `std::forward` dort richtig ist und `std::move` nicht. Selbst schreiben
 müssen sie es selten.
 
+## Nachtrag: `{}` statt `()` im Kurscode
+
+Joachims Frage beim Durchgang (2026-12-12): Warum steht in
+`fd_(hw::dev_open(addr))` eine runde Klammer? Antwort: aus Gewohnheit,
+nicht mit Absicht. Seitdem ist der `after`- und `solution`-Code
+vereinheitlicht, die Regel steht unter Stolpersteine in der
+Teilnehmerfassung. Für die Durchführung:
+
+- Der Anlass im Seminar ist b-silent-conversions. Wer dort `{}` gegen
+  Verengung gesehen hat, fragt bei den Konstruktoren in 03 und 05 danach,
+  wenn dort `()` stünde. Deshalb steht dort jetzt `{}`.
+- Das stärkste Argument für `{}` ist nicht die Verengung bei `int`, sondern
+  dass die Initialisierung überall gleich aussieht: Variable,
+  Member-Initialisierung, Temporärobjekt, Rückgabe.
+- Das stärkste Gegenargument ist `std::vector<int> v{3}`. Nicht wegreden,
+  sondern als Regel mitgeben: Container mit `()`, alles andere mit `{}`.
+  Die Core Guidelines (ES.23) empfehlen `{}` mit genau dieser Ausnahme.
+- `auto x{1}` und Core Issue 1288 nur ansprechen, wenn jemand alte
+  Compiler hat. Beides ist mit GCC 13 kein Thema, geprüft für `auto` mit
+  `-std=c++11`, 1288 nicht geprüft, weil kein älterer Compiler da ist.
+- Der `before`-Code bleibt bei `()`, das ist C++98, und `{}` für
+  Nicht-Aggregate gab es dort nicht.
+
+Geändert wurden alle Konstruktor-Initialisierungslisten, lokale Objekte
+und Temporärobjekte in `after`, `solution`, `demo`, im Anhang und in
+`trainer/03-deleter-code`. Ausnahmen mit `()`: die `std::vector`- und
+`std::array`-Member und -Variablen (`ResultSetMetaData::names`,
+`Probe::payload`, `block` in A3). Alle Programme bauen danach
+warnungsfrei mit `-Wall -Wextra -Wpedantic` und geben dasselbe aus wie
+vorher.
+
 ## Diskussionspunkte (Trainer)
 
 **„Makros kann ich lesen, Templates nicht.“** Gegenfrage: „Kannst du

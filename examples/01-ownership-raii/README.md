@@ -95,9 +95,9 @@ der Freigabe ist die umgekehrte Reihenfolge der Deklaration, das garantiert die
 Sprache.
 
 ```cpp
-FilePtr f(std::fopen(path, "r"));
+FilePtr f{std::fopen(path, "r")};
 if (!f) return false;
-ConnPtr conn(conn_open());
+ConnPtr conn{conn_open()};
 if (conn_send(conn.get(), buf.get(), n, fail) != 0) return false;  // kein Cleanup nötig
 ```
 

@@ -70,7 +70,7 @@ struct PoolDeleter {
 using PoolBuffer = std::unique_ptr<Buffer, PoolDeleter>;
 
 inline PoolBuffer acquire(BufferPool& pool) {
-    return PoolBuffer(pool.take(), PoolDeleter{&pool});
+    return PoolBuffer{pool.take(), PoolDeleter{&pool}};
 }
 ```
 
@@ -214,7 +214,7 @@ fremder Puffer“.
 
 ```cpp
 int main() {
-    BufferPool x("X"), y("Y");
+    BufferPool x{"X"}, y{"Y"};
     PoolBuffer a = acquire(x);
     PoolBuffer b = acquire(y);
 
@@ -292,7 +292,7 @@ Im System gibt es genau einen Pool, `g_pool`, als globales Objekt.
 **Lösung:**
 
 ```cpp
-BufferPool g_pool("G");
+BufferPool g_pool{"G"};
 
 struct GlobalPoolDeleter {
     void operator()(Buffer* b) const { g_pool.give_back(b); }
@@ -328,7 +328,7 @@ kompiliert unter C++17 nicht, erst unter C++20 (geprüft mit GCC 13.3).
 ```cpp
 std::shared_ptr<Buffer> make_shared_buffer(BufferPool& pool) {
     PoolDeleter d{&pool};
-    std::unique_ptr<Buffer, PoolDeleter&> u(pool.take(), d);
+    std::unique_ptr<Buffer, PoolDeleter&> u{pool.take(), d};
     return std::move(u);
 }
 ```
@@ -350,7 +350,7 @@ undefined behavior.
 
 ```cpp
 std::shared_ptr<Buffer> make_shared_buffer(BufferPool& pool) {
-    PoolBuffer u(pool.take(), PoolDeleter{&pool});
+    PoolBuffer u{pool.take(), PoolDeleter{&pool}};
     return u;
 }
 ```

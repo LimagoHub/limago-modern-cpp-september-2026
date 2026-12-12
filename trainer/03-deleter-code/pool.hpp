@@ -10,7 +10,7 @@ struct Buffer { std::array<unsigned char, 256> data; };
 // Fester Pool ohne Heap: N Puffer in einem Array.
 class BufferPool {
 public:
-    explicit BufferPool(const char* name) : name_(name) {}
+    explicit BufferPool(const char* name) : name_{name} {}
     BufferPool(const BufferPool&) = delete;
     BufferPool& operator=(const BufferPool&) = delete;
 
@@ -48,5 +48,5 @@ struct PoolDeleter {
 using PoolBuffer = std::unique_ptr<Buffer, PoolDeleter>;
 
 inline PoolBuffer acquire(BufferPool& pool) {
-    return PoolBuffer(pool.take(), PoolDeleter{&pool});
+    return PoolBuffer{pool.take(), PoolDeleter{&pool}};
 }

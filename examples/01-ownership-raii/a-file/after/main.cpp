@@ -15,7 +15,7 @@ using FilePtr = std::unique_ptr<FILE, FileCloser>;
 static FilePtr tracked_fopen(const char* p, const char* m) {
     FILE* f = std::fopen(p, m);
     if (f) ++g_open;
-    return FilePtr(f);
+    return FilePtr{f};
 }
 
 // Liest die Kopfzeile. Rueckgabe: true = ok.

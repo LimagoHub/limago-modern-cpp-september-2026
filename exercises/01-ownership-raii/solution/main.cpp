@@ -41,9 +41,9 @@ using FilePtr = std::unique_ptr<FILE, FileCloser>;
 static_assert(sizeof(DevicePtr) == sizeof(Device*), "Deleter kostet nichts");
 
 int capture(const char* port, const char* file, int fail_at) {
-    DevicePtr dev(dev_open(port, fail_at));
+    DevicePtr dev{dev_open(port, fail_at)};
     if (!dev) return -1;
-    FilePtr out(tracked_fopen(file, "wb"));   // nach dev: wird zuerst geschlossen
+    FilePtr out{tracked_fopen(file, "wb")};   // nach dev: wird zuerst geschlossen
     if (!out) return -2;
     std::uint8_t block[64];
     for (int i = 0; i < 4; ++i) {

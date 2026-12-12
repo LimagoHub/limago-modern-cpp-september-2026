@@ -4,7 +4,7 @@
 
 class Calibration {
 public:
-    Calibration() : raw_{100, 200, 300, 400}, n_(4) {}
+    Calibration() : raw_{100, 200, 300, 400}, n_{4} {}
 
     const int* points() const { return raw_; }
     int size() const { return n_; }

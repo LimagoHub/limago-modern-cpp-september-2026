@@ -10,11 +10,11 @@ class SensorLink {
 public:
     // Liefert kein Objekt, wenn das Geraet fehlt oder den Selbsttest nicht besteht.
     [[nodiscard]] static std::optional<SensorLink> open(int addr) {   // [[nodiscard]]: C++17
-        Device dev(addr);
+        Device dev{addr};
         if (!dev.valid()) return std::nullopt;
         PoolBuffer probe = take_buffer();
         if (!probe || hw::dev_read(dev.fd(), probe.get()) < 0) return std::nullopt;
-        return SensorLink(std::move(dev));
+        return SensorLink{std::move(dev)};
     }
 
     int read_first_byte() const {
@@ -24,7 +24,7 @@ public:
     }
 
 private:
-    explicit SensorLink(Device dev) : dev_(std::move(dev)) {}   // Invariante: dev_ ist gueltig
+    explicit SensorLink(Device dev) : dev_{std::move(dev)} {}   // Invariante: dev_ ist gueltig
     Device dev_;
 };
 

@@ -7,14 +7,14 @@
 
 class DeviceHandle {
 public:
-    explicit DeviceHandle(const char* name) : fd_(dev::open(name)) {}
+    explicit DeviceHandle(const char* name) : fd_{dev::open(name)} {}
     ~DeviceHandle() { reset(); }
 
     DeviceHandle(const DeviceHandle&) = delete;             // C++11
     DeviceHandle& operator=(const DeviceHandle&) = delete;
 
     DeviceHandle(DeviceHandle&& o) noexcept                 // C++11
-        : fd_(std::exchange(o.fd_, -1)) {}                  // std::exchange: C++14
+        : fd_{std::exchange(o.fd_, -1)} {}                  // std::exchange: C++14
 
     DeviceHandle& operator=(DeviceHandle&& o) noexcept {
         if (this != &o) {
@@ -42,7 +42,7 @@ static_assert(std::is_nothrow_move_assignable<DeviceHandle>::value, "Move-Zuweis
 // Liefert ein leeres Handle, wenn das Geraet nicht antwortet. Kein Leck:
 // h schliesst seinen Deskriptor im Destruktor.
 DeviceHandle open_checked(const char* name) {
-    DeviceHandle h(name);
+    DeviceHandle h{name};
     if (!dev::ping(h.fd(), name)) {
         std::printf("  %s antwortet nicht\n", name);
         h.reset();
