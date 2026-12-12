@@ -378,6 +378,31 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/07-expressin
 
 ## 08 undefined-behavior
 
+### Worum es geht
+
+„Ich weiß, was der Compiler daraus macht“ trägt nicht mehr. Compiler optimieren auf Grundlage dessen, was der Standard garantiert, und für undefined behavior garantiert er nichts: Eine Überlaufprüfung nach der Addition fällt weg, ein Wert wird nach einem Schreibzugriff über einen anderen Zeigertyp nicht neu geladen, eine Referenz auf ein gestorbenes Objekt liefert irgendetwas. Im Debug-Build passiert davon nichts, erst `-O2` zeigt es. Der zweite Teil des Bausteins ist der Nachweis am erzeugten Code, dass die modernen Konstrukte nichts kosten.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-signed-overflow`](examples/08-undefined-behavior/a-signed-overflow/) | Überlaufprüfung nach der Addition: Debug lehnt ab, Release nimmt an; dagegen Prüfung vor der Addition |
+| [`b-strict-aliasing`](examples/08-undefined-behavior/b-strict-aliasing/) | Wort über `float*` beschrieben, über `uint32_t*` gelesen: Release liefert den alten Wert; dagegen `memcpy` |
+| [`c-lifetime`](examples/08-undefined-behavior/c-lifetime/) | Referenz auf ein Member eines Temporärobjekts: Debug 20, Release 0; dagegen Rückgabe per Wert |
+| [`godbolt`](examples/08-undefined-behavior/godbolt/) | Fünf Paare klassisch gegen modern zum Vergleich im Compiler Explorer: bei `-O2` gleicher Code |
+
+Sanitizer: MinGW-GCC bringt weder ASan noch UBSan-Laufzeit mit. Jedes Teilprojekt hat deshalb die Presets `mingw-ubsan` (Trap-Modus, Absturz ohne Meldung) und `msvc-asan` (`/fsanitize=address`). Einzelheiten in der README des Bausteins.
+
+**Frage an dich:** Mit welcher Optimierungsstufe testet ihr, und mit welcher liefert ihr aus?
+
+### Übung
+
+Pfad: [`exercises/08-undefined-behavior`](exercises/08-undefined-behavior/), Aufgabenstellung in [`task.md`](exercises/08-undefined-behavior/task.md).
+
+Ein Telemetrie-Modul rechnet im Debug-Build richtig und im Release-Build dreimal falsch. Du findest die drei Arten undefined behavior mit dem Vergleich der Builds, mit Warnungen und mit den Sanitizer-Presets und beseitigst sie.
+
+Ausführlich, mit Werkzeugtabelle, Stolpersteinen und Diskussionspunkten: [`examples/08-undefined-behavior/README.md`](examples/08-undefined-behavior/README.md).
+
 ## 09 concurrency-overview
 
 ## 10 cpp17-delta
