@@ -1,7 +1,10 @@
-// RAII-Huellen um die C-Schicht. Jede gibt genau eine Ressource frei.
+// RAII-Huellen um die C-Schicht, Fassung mit Exceptions: Jede Huelle prueft
+// das Ergebnis der C-Funktion selbst und wirft. Wer sie benutzt, muss
+// nichts mehr pruefen.
 #pragma once
 #include "hw.hpp"
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 class BusLock {
@@ -14,16 +17,26 @@ public:
 
 class Device {
 public:
-    explicit Device(int addr) : fd_(hw::dev_open(addr)) {}
-    ~Device() { if (fd_ >= 0) hw::dev_close(fd_); }
-    Device(Device&& o) noexcept : fd_(std::exchange(o.fd_, -1)) {}
-    Device& operator=(Device&&) = delete;     // hier nicht gebraucht
-    bool valid() const { return fd_ >= 0; }
-    int fd() const { return fd_; }
+    explicit Device(int addr) : fd_(hw::dev_open(addr)) {
+        if (fd_ < 0) throw std::runtime_error("Geraet antwortet nicht");
+    }
+    ~Device() { hw::dev_close(fd_); }       // fd_ ist immer gueltig
+    Device(const Device&) = delete;
+    Device& operator=(const Device&) = delete;
+
+    void read(hw::Buffer& b) const {
+        if (hw::dev_read(fd_, &b) < 0) throw std::runtime_error("Lesefehler");
+    }
+
 private:
     int fd_;
 };
 
 struct BufGive { void operator()(hw::Buffer* b) const { hw::buf_give(b); } };
 using PoolBuffer = std::unique_ptr<hw::Buffer, BufGive>;
-inline PoolBuffer take_buffer() { return PoolBuffer(hw::buf_take()); }
+
+inline PoolBuffer take_buffer() {
+    PoolBuffer b(hw::buf_take());
+    if (!b) throw std::runtime_error("kein Puffer frei");
+    return b;
+}

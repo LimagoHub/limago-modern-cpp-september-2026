@@ -69,32 +69,61 @@ Was zu besprechen ist:
 
 ## Beispiel b-exceptions
 
-**Frage: Was ist verschieden, und was ist gleich?**
+Ein Einwand, der im Seminar sicher kommt: „Exceptions sollen Ablauf und
+Fehlerbehandlung trennen. Wenn in der Funktion `if (...) throw` steht, ist
+das wieder gemischt.“ Das stimmt, und
+deshalb ist das Beispiel so gebaut, dass die Trennung sichtbar wird.
 
-Antwort: Gleich sind die drei RAII-Hüllen und die Reihenfolge der
-Freigabe. Verschieden ist nur der Transport des Fehlers: `throw` statt
-`return {Fehler, 0}`, `int` statt `ReadResult`, `try/catch` beim Aufrufer
-statt `if`. Der eigentliche Gewinn (kein Aufräumcode) ist in beiden Fassungen
-derselbe.
+**Frage: Wo steht noch ein `if`, das einen Fehler erkennt, und warum dort?**
+
+Antwort: In den RAII-Hüllen (`Device`-Konstruktor, `Device::read`,
+`take_buffer`) und in `checksum`. Die C-Schicht meldet Fehler über
+Rückgabewerte, also muss sie irgendwo jemand prüfen. Der richtige Ort ist
+die unterste Schicht, die die C-Funktion aufruft, und zwar genau einmal.
+Darüber (`read_block`, `read_all`) gibt es nur noch Ablauf. Die Trennung
+ist also keine Eigenschaft von `throw`, sondern davon, wo geprüft wird.
+Wer `if (fd < 0) throw` in jede Anwendungsfunktion schreibt, hat die
+Fehlercodes nur umbenannt.
+
+**Frage: Was müsste sich ändern, wenn ein fehlerhafter Sensor übersprungen
+werden soll?**
+
+Antwort: Nur die Stelle, die entscheidet. `read_all` bekommt einen
+`try/catch` um `read_block` und zählt den Sensor nicht mit. `read_block`
+und die Hüllen bleiben unverändert. Das ist der eigentliche Vorteil: Wo
+behandelt wird, ist eine Entscheidung des Aufrufers, nicht des Aufgerufenen.
+Ein `catch` gehört dorthin, wo jemand weiß, was zu tun ist, nicht an jeden
+Aufruf. Ein `try/catch` um jeden einzelnen Aufruf ist nur ein `if` mit
+mehr Schreibarbeit.
 
 Was zu besprechen ist:
 
+- Der Vergleich mit `a-cleanup-cascade/after`: Dort muss jede Ebene den
+  Fehler prüfen und weiterreichen (`if (!dev.valid()) return ...`). Mit
+  Exceptions entfällt das Durchreichen. Bei einer Ebene ist der
+  Unterschied klein, bei fünf Ebenen groß. Das ist das ehrliche Argument
+  für Exceptions, und zugleich die Antwort auf die Frage, wann sie sich
+  lohnen.
+- Die Hüllen sind hier stärker als in a: `Device` hat keinen leeren Zustand
+  mehr, weil der Konstruktor wirft, statt ein ungültiges Objekt
+  anzulegen. Die Invariante „ein `Device` ist offen“ gilt ohne Ausnahme.
+  Ohne Exceptions geht das nur über die Fabrikfunktion aus d.
 - Codegröße, gemessen mit GCC 13.3 unter Linux, `-O2`, `size`, Abschnitt
-  `text`: `a-cleanup-cascade/after` 2461 Bytes, mit
-  `-fno-exceptions -fno-asynchronous-unwind-tables` 2361 Bytes,
-  `b-exceptions` 4413 Bytes. Die Zahlen gelten für ein dynamisch gegen
-  libstdc++ gelinktes Programm. Auf einem Controller mit statisch gelinkter
-  Laufzeit kommt die Exception-Laufzeit dazu, das sind typischerweise
-  einige zehn KB (nicht gemessen, hängt stark von der Toolchain ab). Das
-  ist der ehrliche Kern von „Exceptions gehen bei uns nicht“.
+  `text`, an der ersten Fassung dieses Beispiels: `a-cleanup-cascade/after`
+  2461 Bytes, mit `-fno-exceptions -fno-asynchronous-unwind-tables` 2361
+  Bytes, die Exception-Fassung 4413 Bytes. Die Zahlen gelten für ein
+  dynamisch gegen libstdc++ gelinktes Programm. Auf einem Controller mit
+  statisch gelinkter Laufzeit kommt die Exception-Laufzeit dazu, das sind
+  typischerweise einige zehn KB (nicht gemessen, hängt stark von der
+  Toolchain ab). Das ist der ehrliche Kern von „Exceptions gehen bei uns
+  nicht“.
 - Was im Gutfall passiert: bei den tabellenbasierten Implementierungen
   (GCC, MSVC auf x64) fast nichts. Der Preis ist die Größe und die Zeit
-  beim Werfen. Nicht nachgemessen; wer es zeigen will, Compiler Explorer.
-- `std::runtime_error` ist hier bewusst die einzige Ausnahmeklasse. Eigene
-  Hierarchien von Ausnahmeklassen sind Vererbung, und die lassen wir im
-  Seminar weg. Wenn gefragt: `std::system_error` mit einem
-  `std::error_code` (beide C++11) trägt einen Fehlercode und braucht keine
-  eigene Klasse.
+  beim Werfen. Nicht nachgemessen.
+- `std::runtime_error` ist bewusst die einzige Ausnahmeklasse. Eigene
+  Hierarchien von Ausnahmeklassen sind Vererbung, die lassen wir weg. Wenn
+  gefragt: `std::system_error` mit `std::error_code` (beide C++11) trägt
+  einen Fehlercode ohne eigene Klasse.
 
 ## Beispiel c-commit-rollback
 

@@ -22,14 +22,15 @@ inline int dev_open(int addr) {
 }
 inline void dev_close(int) { --fds(); }
 
+inline Buffer* pool()  { static Buffer p[4]; return p; }
+inline bool* in_use()  { static bool u[4] = {}; return u; }
+
 inline Buffer* buf_take() {
-    static Buffer pool[4];
-    static bool used[4] = {};
     for (int i = 0; i < 4; ++i)
-        if (!used[i]) { used[i] = true; ++buffers(); return &pool[i]; }
+        if (!in_use()[i]) { in_use()[i] = true; ++buffers(); return &pool()[i]; }
     return nullptr;
 }
-inline void buf_give(Buffer*) { --buffers(); }
+inline void buf_give(Buffer* b) { in_use()[b - pool()] = false; --buffers(); }
 
 // Adresse 5 liefert einen Lesefehler, Adresse 7 Daten mit falscher Pruefsumme.
 inline int dev_read(int fd, Buffer* b) {

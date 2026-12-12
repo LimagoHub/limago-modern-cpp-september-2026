@@ -64,17 +64,40 @@ mit `-fno-exceptions`.
 Frage im Seminar: Was hätte der Autor der Prüfsummen-Kontrolle in `before`
 wissen müssen, um es richtig zu machen? Und in `after`?
 
-### b-exceptions: Dieselbe Funktion mit Exceptions
+### b-exceptions: Ablauf und Fehlerbehandlung getrennt
 
-Pfad: [`b-exceptions/demo`](b-exceptions/demo/main.cpp)
+Pfad: [`b-exceptions/demo`](b-exceptions/demo/main.cpp), Hüllen in [`raii.hpp`](b-exceptions/demo/raii.hpp)
 
-Dieselben RAII-Hüllen, dieselbe Funktion, nur dass jeder Fehler eine
-Exception wirft. Der Rumpf von `read_block` enthält nur noch den Gutfall und
-die Prüfungen, der Rückgabetyp ist wieder ein schlichtes `int`. Aufgeräumt
-wird beim Stack Unwinding von denselben Destruktoren.
+Dieselbe Aufgabe mit Exceptions. Damit Ablauf und Fehlerbehandlung
+wirklich getrennt sind, prüfen die RAII-Hüllen das Ergebnis der C-Funktion
+selbst und werfen: Der Konstruktor von `Device` wirft, wenn das Gerät nicht
+antwortet, `take_buffer` wirft, wenn kein Puffer frei ist. `read_block`
+enthält danach keine einzige Prüfung mehr:
 
-Frage im Seminar: Vergleich `b-exceptions` mit `a-cleanup-cascade/after`.
-Was ist verschieden, und was ist gleich?
+```cpp
+int read_block(int addr) {
+    BusLock lock;
+    Device dev(addr);
+    PoolBuffer buf = take_buffer();
+    dev.read(*buf);
+    return checksum(*buf);
+}
+```
+
+`read_all` liest mehrere Sensoren und summiert, ebenfalls ohne Prüfung.
+Behandelt wird an genau einer Stelle, in `main`, die entscheidet, was bei
+einem Fehler zu tun ist:
+
+```text
+gute Sensoren: Summe 5504
+Abbruch: Lesefehler
+belegt geblieben: Sperren 0, Deskriptoren 0, Puffer 0
+```
+
+Fragen im Seminar: Wo steht in `b-exceptions` noch ein `if`, das einen
+Fehler erkennt, und warum dort? Und: Was müsste sich ändern, wenn ein
+fehlerhafter Sensor übersprungen statt die ganze Messung abgebrochen werden
+soll?
 
 ### c-commit-rollback: Nichts Halbes hinterlassen
 
