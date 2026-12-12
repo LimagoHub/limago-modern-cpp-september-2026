@@ -38,6 +38,17 @@ Die simulierte API oben in `main.cpp` bleibt unverändert.
   angesprochen werden (`int dev_open_fd(...)`, `-1` bei Fehler). Warum passt
   `unique_ptr` hier nicht mehr direkt? Schreib eine kleine eigene
   RAII-Klasse. Kopieren soll nicht möglich sein.
+  Copy-Konstruktor und Copy-Zuweisung mit `= delete` sperren genügt. Move-Konstruktor
+  und Move-Zuweisung musst du nicht löschen: Sobald eine Klasse einen eigenen
+  Destruktor oder eine eigene Copy-Operation deklariert, erzeugt der Compiler
+  sie nicht (C++11). Ein `std::move` landet dann beim gelöschten Copy-Konstruktor.
+  Ein explizites `= delete` für Move ist hier wirkungslos und als Gewohnheit
+  schädlich: Bei kopierbaren Typen verhindert es den Rückfall auf die Kopie.
+  Eine Fabrikfunktion, die die Klasse per Wert zurückgibt
+  (`return DeviceHandle{fd};`), übersetzt erst ab C++17, weil dort die
+  copy elision garantiert ist. In C++11/14 braucht sie einen zugänglichen
+  Copy- oder Move-Konstruktor, auch wenn die Kopie wegoptimiert wird. Wie man
+  den Move-Konstruktor selbst schreibt, kommt in Baustein 03.
 
 ## Bauen
 
