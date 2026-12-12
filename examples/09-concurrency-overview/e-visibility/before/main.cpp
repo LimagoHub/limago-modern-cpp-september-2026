@@ -1,7 +1,6 @@
-// before: 1:1 aus einem Java-Beispiel. Ein Hintergrund-Thread laedt einen
-// Akku um eine Stufe, main wartet aktiv darauf. In Java steht vor dem Feld
-// volatile, damit main die Aenderung sieht. Hier steht ein einfaches int:
-// Das ist ein data race, also undefined behavior.
+// before: Ein Hintergrund-Thread laedt einen Akku um eine Stufe, main
+// wartet aktiv darauf. level_ ist ein einfaches int, das beide Threads ohne
+// Synchronisation benutzen: ein data race, also undefined behavior.
 //
 // Mit GCC 13.3 (Linux) geprueft:
 //   -O0 (mingw-debug):   laeuft durch, am Ende level=11.
@@ -23,7 +22,7 @@ public:
     explicit Battery(std::string name) : name_{std::move(name)} {}
     int level() const { return level_; }
     void charge() {
-        std::thread{[this] { charge_impl(); }}.detach();   // wie new Thread(...).start()
+        std::thread{[this] { charge_impl(); }}.detach();   // starten und vergessen
     }
     void print() const {
         std::printf("Battery{name='%s', level=%d}\n", name_.c_str(), level_);
@@ -36,7 +35,7 @@ private:
         level_ = level_ + 1;
     }
     std::string name_;
-    int level_{10};                      // Java: private volatile int
+    int level_{10};                      // von zwei Threads benutzt, ungeschuetzt
 };
 
 int main() {

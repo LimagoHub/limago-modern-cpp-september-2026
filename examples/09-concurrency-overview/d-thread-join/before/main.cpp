@@ -1,7 +1,7 @@
-// before: 1:1 aus einem Java-Beispiel (Runnable, start, join). In Java
-// haelt jeder gestartete Thread die JVM am Leben, main darf einfach enden.
-// In C++ endet main, die std::thread-Objekte werden zerstoert, und zwei
-// davon sind noch nicht eingesammelt: Der Destruktor ruft std::terminate.
+// before: Drei Threads fragen je einen Port ab. main wartet auf den
+// zweiten, startet den dritten und endet. Die std::thread-Objekte werden
+// zerstoert, und zwei davon sind noch nicht eingesammelt: Der Destruktor
+// ruft std::terminate.
 #include <chrono>
 #include <cstdio>
 #include <random>
@@ -9,7 +9,7 @@
 #include <thread>
 #include <utility>
 
-// Statt "implements Runnable": ein Funktionsobjekt.
+// Ein Funktionsobjekt: Der Port steckt im Objekt, operator() ist der Ablauf.
 class Poller {
 public:
     explicit Poller(std::string port) : port_{std::move(port)} {}

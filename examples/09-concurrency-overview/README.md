@@ -47,9 +47,9 @@ von a bis c benutzen eine simulierte Betriebssystem-API
 pthread oder einem RTOS kennt. Die Simulation ist intern mit C++11
 geschrieben, damit sie mit MinGW und MSVC gleich baut.
 
-Die Beispiele d bis f kommen aus einem Java-Kurs und sind 1:1 übertragen.
-Sie zeigen, wo sich Java und C++ bei Threads unterscheiden: Wer einsammelt,
-was `volatile` bedeutet, was `synchronized` ersetzt.
+Die Beispiele d bis f arbeiten in beiden Fassungen mit `std::thread` und
+zeigen drei typische Fehler: Threads, die niemand einsammelt, eine
+Warteschleife ohne Synchronisation und Überweisungen ohne Sperre.
 
 ### a-lock-guard: Die Sperre, die nicht freigegeben wird
 
@@ -127,13 +127,12 @@ den Thread zum Aufhören aufzufordern.
 **Frage an dich:** Warum nicht einfach `std::thread`? Was passiert, wenn
 ein `std::thread` zerstört wird, der noch nicht eingesammelt ist?
 
-### d-thread-join: Java wartet, C++ nicht
+### d-thread-join: main endet vor den Threads
 
 Pfad: [`d-thread-join/before`](d-thread-join/before/main.cpp), [`d-thread-join/after`](d-thread-join/after/main.cpp)
 
 Drei Threads fragen je einen Port ab. `main` wartet auf den zweiten,
-startet den dritten und endet. In Java ist das in Ordnung, weil die JVM
-auf alle gestarteten Threads wartet. In C++ werden am Ende von `main` die
+startet den dritten und endet. Am Ende von `main` werden die
 `std::thread`-Objekte zerstört, zwei davon laufen noch:
 
 ```text
@@ -143,13 +142,13 @@ terminate called without an active exception
 Mit MSVC im Debug-Build kommt stattdessen der Dialog „abort() has been
 called“. In `after` werden alle drei eingesammelt.
 
-### e-visibility: Java-volatile ist C++-atomic
+### e-visibility: Die Warteschleife, die verschwindet
 
 Pfad: [`e-visibility/before`](e-visibility/before/main.cpp), [`e-visibility/after`](e-visibility/after/main.cpp)
 
 Ein Hintergrund-Thread lädt einen Akku um eine Stufe, `main` wartet aktiv
-darauf. Im Java-Original steht `volatile` am Feld. In `before` steht ein
-einfaches `int`, also ein data race. Mit GCC 13.3 unter Linux:
+darauf. `level_` ist ein einfaches `int`, das beide Threads ohne
+Synchronisation benutzen, also ein data race. Mit GCC 13.3 unter Linux:
 
 ```text
 -O0: Battery{name='Pufferakku', level=11}     laeuft durch
@@ -162,11 +161,11 @@ annehmen, dass kein anderer Thread `level_` ändert, dann ist die Schleife
 eine Endlosschleife ohne Wirkung, und die darf er nach dem Standard
 streichen.
 
-In `after` ist `level_` ein `std::atomic<int>` (C++11). Das entspricht dem
-Java-`volatile`, nicht das C++-`volatile`. Außerdem gehört der Lade-Thread
+In `after` ist `level_` ein `std::atomic<int>` (C++11). `volatile` wäre
+die falsche Antwort (siehe Stolpersteine). Außerdem gehört der Lade-Thread
 dem Akku, statt mit `detach` verloren zu gehen.
 
-### f-bank-lock: synchronized heißt lock_guard
+### f-bank-lock: Das Geld, das verschwindet
 
 Pfad: [`f-bank-lock/before`](f-bank-lock/before/main.cpp), [`f-bank-lock/after`](f-bank-lock/after/main.cpp)
 
@@ -178,11 +177,9 @@ zurück. Ohne Sperre geht Geld verloren:
 Summe: 160 Euro (erwartet 180)
 ```
 
-Im Java-Original steht `synchronized (konten)` um den Block. In `after` ist
-das ein `std::mutex` als Member der Bank und ein `std::lock_guard` in
-`transfer`. Die drei Überweisungen laufen dann nacheinander, die Summe
-stimmt. Das Java-Original lässt `Angestellter` von `Thread` erben; in C++
-bekommt `std::thread` einfach ein Lambda.
+In `after` hat die Bank einen `std::mutex` als Member, und `transfer`
+sperrt mit `std::lock_guard`. Die drei Überweisungen laufen dann
+nacheinander, die Summe stimmt.
 
 **Frage an dich:** Eine Sperre für die ganze Bank serialisiert alles. Wie
 sähe es mit einer Sperre pro Konto aus, und was passiert, wenn zwei
@@ -205,8 +202,8 @@ Thread liegen. Du stellst sie auf `std::thread`, `std::mutex` und
 Jeder Zugriff findet statt, so wie er dasteht. Das braucht man für
 Hardware-Register und für Variablen, die ein Signal-Handler ändert
 (`volatile std::sig_atomic_t`). Es macht keinen Zugriff unteilbar und
-ordnet nichts zwischen Threads. In Java und C# bedeutet `volatile` etwas
-anderes, dort entspricht es eher `std::atomic`.
+ordnet nichts zwischen Threads. Für Flags und Zähler zwischen Threads
+ist `std::atomic` da.
 
 **Ein `std::thread`, der noch läuft, darf nicht zerstört werden.** Der
 Destruktor ruft dann `std::terminate`. Vor dem Ende seiner Lebensdauer

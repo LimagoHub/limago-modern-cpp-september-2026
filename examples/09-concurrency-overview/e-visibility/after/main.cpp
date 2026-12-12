@@ -1,6 +1,6 @@
-// after: Was in Java volatile heisst, heisst in C++ std::atomic (C++11).
-// C++-volatile ist etwas anderes: Es ist fuer Hardware-Register gedacht und
-// synchronisiert nichts. Ausserdem gehoert der Lade-Thread dem Akku und
+// after: level_ ist ein std::atomic<int> (C++11). volatile waere die
+// falsche Antwort: Es ist fuer Hardware-Register gedacht und synchronisiert
+// nichts. Ausserdem gehoert der Lade-Thread dem Akku und
 // wird im Destruktor eingesammelt, statt per detach verloren zu gehen.
 #include <atomic>
 #include <chrono>

@@ -26,11 +26,11 @@ die Eigenbauten, `lock_guard` als RAII, data race ist undefined behavior,
 | a-lock-guard | 15 |
 | b-data-race | 15 |
 | c-thread-owner | 15 |
-| d bis f (Java-Beispiele), zusammen | 25 |
+| d bis f, zusammen | 25 |
 | Übung 09 mit Nachbesprechung | 40 |
 | Diskussion | 10 |
 
-Gut zwei Stunden. Die Java-Beispiele d bis f sind die Reserve: Wenn es
+Gut zwei Stunden. Die Beispiele d bis f sind die Reserve: Wenn es
 eng wird, nur e zeigen. Es ist das stärkste der drei, weil es gleichzeitig
 08 wiederholt.
 
@@ -122,24 +122,14 @@ Was zu besprechen ist:
   dafür ein eigenes Stop-Flag, und das muss ein `std::atomic<bool>` sein,
   kein `volatile bool`.
 
-## Beispiele d bis f (aus dem Java-Kurs)
+## Beispiele d bis f
 
-Die drei Beispiele sind aus einem Java-Kurs übertragen. Geändert: Statt
-Tieren fragen Threads Ports ab (d) und laden einen Akku (e), weil die
-Unterlagen keine Tierbeispiele verwenden. `Angestellter extends Thread`
-ist ein Lambda (f), weil C++ dafür keine Vererbung braucht. In f sind die
-Pausen fest statt zufällig, damit der Verlust bei jedem Lauf auftritt.
-
-**d-thread-join.** Die JVM wartet auf alle Nicht-Daemon-Threads, ein
-C++-Programm auf keinen. Mit GCC kommt „terminate called without an
-active exception“, mit MSVC im Debug-Build der Dialog „abort() has been
+**d-thread-join.** Ein C++-Programm wartet am Ende von `main` auf keinen
+Thread. Mit GCC kommt „terminate called without an active exception“, mit MSVC im Debug-Build der Dialog „abort() has been
 called“. Ausgaben vor dem Abbruch können fehlen, wenn `stdout` gepuffert
 ist (in der CLion-Konsole nicht der Fall, umgeleitet in eine Datei schon).
 
-**e-visibility.** Der Kernpunkt für Teilnehmer mit Java- oder C#-Erfahrung:
-Java-`volatile` und C#-`volatile` haben Synchronisationssemantik, C- und
-C++-`volatile` nicht. Das Java-`volatile` entspricht `std::atomic` mit der
-Standard-Ordnung (`memory_order_seq_cst`). Die drei Ausgaben (`-O0` läuft,
+**e-visibility.** Die drei Ausgaben (`-O0` läuft,
 `-O1` hängt, `-O2` streicht die Schleife) sind mit GCC 13.3 geprüft. Bei
 `-O2` stehen im Code von `main` drei Aufrufe von `print` hintereinander,
 ohne Schleife dazwischen. Das im Compiler Explorer zu zeigen, lohnt sich.

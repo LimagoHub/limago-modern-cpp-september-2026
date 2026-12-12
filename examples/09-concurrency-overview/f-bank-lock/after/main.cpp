@@ -1,8 +1,6 @@
-// after: Was in Java synchronized (konten) ist, ist in C++ ein Mutex als
-// Member und ein std::lock_guard (C++11) im Block. Die Sperre gehoert zu den
-// Daten, die sie schuetzt, und wird auf jedem Weg freigegeben.
-// Ausserdem: main sammelt die Threads ein. Die JVM wartet von selbst auf
-// sie, ein C++-Programm nicht (Beispiel d).
+// after: Ein Mutex als Member der Bank und ein std::lock_guard (C++11) in
+// transfer. Die Sperre gehoert zu den Daten, die sie schuetzt, und wird auf
+// jedem Weg freigegeben. Die Ueberweisungen laufen nacheinander.
 #include <array>
 #include <chrono>
 #include <cstdio>
