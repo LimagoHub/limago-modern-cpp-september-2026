@@ -434,6 +434,31 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/09-concurren
 
 ## 10 cpp17-delta
 
+### Worum es geht
+
+Wer 01 bis 09 hinter sich hat, kennt einen großen Teil von C++17 schon: `optional` (05, 06), `string_view` und `from_chars` (07), `scoped_lock` (09), garantierte copy elision (01, 02), Fold Expressions (A8). Dieser Baustein sammelt den Rest. Jedes Sprachmittel holt eine Sache aus dem Kommentar in den Code: `optional` statt „true, wenn out gültig ist“, `[[nodiscard]]` statt „Rückgabewert prüfen!“, `[[fallthrough]]` statt `/* fallthrough */`, structured bindings statt `.first` und `.second`. Die `before`-Fassungen sind C++14.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-optional`](examples/10-cpp17-delta/a-optional/) | `bool` plus Ausgabeparameter und Sonderwert `-1` gegen `std::optional`; ohne Heap |
+| [`b-structured-bindings`](examples/10-cpp17-delta/b-structured-bindings/) | `.first`/`.second` gegen `auto [lo, hi]`; `if` mit Initialisierung |
+| [`c-if-constexpr`](examples/10-cpp17-delta/c-if-constexpr/) | Tag dispatch mit vier Funktionen gegen eine mit `if constexpr`; `double` wird nicht mehr still zu `float` |
+| [`d-ctad-attributes`](examples/10-cpp17-delta/d-ctad-attributes/) | Verschachtelte Namespaces, `inline constexpr`, CTAD, `[[nodiscard]]`, `[[fallthrough]]`, `[[maybe_unused]]` |
+
+Welche Toolchain was kann, steht als Tabelle in der README des Bausteins (nach Kenntnisstand, nicht geprüft).
+
+**Frage an dich:** Welche drei Dinge aus diesen fünf Tagen nehmt ihr in euer nächstes Code-Review mit?
+
+### Übung
+
+Pfad: [`exercises/10-cpp17-delta`](exercises/10-cpp17-delta/), Aufgabenstellung in [`task.md`](exercises/10-cpp17-delta/task.md).
+
+Ein Telemetrie-Protokoll im C++14-Stil wird auf C++17 gebracht, ohne dass sich die Ausgabe ändert.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/10-cpp17-delta/README.md`](examples/10-cpp17-delta/README.md).
+
 ## Anhang
 
 Themen aus dem C++14-Kurs von 2021, die in den Bausteinen keinen eigenen Platz haben. Sie sind zum Nachlesen und für Fragen im Seminar gedacht, ohne Übung. Jedes Beispiel ist überarbeitet: realistische Domäne statt Demo-Klassen, und wo das Original einen Fehler hatte, ist er jetzt der Gegenstand des Beispiels.
