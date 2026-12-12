@@ -144,10 +144,27 @@ zurück, das beim Verlassen der Funktion zerstört wird. Das ist undefined
 behavior. GCC warnt mit `-Wreturn-local-addr` (Standard an), MSVC mit
 C4172.
 
-**Ein `const`-Rückgabetyp verhindert Move.** `const Stats compute_stats()`
-sieht nach mehr Sicherheit aus, verhindert aber ab C++11, dass das Ergebnis
-verschoben werden kann. `const` gehört an die Variable des Aufrufers, nicht
-an den Rückgabetyp.
+**`const` gehört an die Variable, nicht an den Rückgabetyp.** Die Regel
+`const Stats f();` stammt aus C++98 und sollte Unsinn wie `f() = x;`
+verhindern. Ab C++11 hat sie eine Nebenwirkung: Ein `const`-Ergebnis kann
+nicht verschoben werden, nur kopiert. Bei `Stats` merkt man davon nichts,
+weil ein `struct` aus `int`s beim Verschieben ohnehin kopiert wird, und
+`const Stats s = f();` legt das Ergebnis seit C++17 direkt in `s` an, ganz
+ohne Kopie. Spürbar wird es, sobald der Typ Ressourcen hält und das
+Ergebnis einer vorhandenen Variablen zugewiesen wird:
+
+```cpp
+const std::vector<int> read_block();
+v = read_block();          // Kopie aller Elemente statt Move
+
+const std::unique_ptr<Buffer> acquire();
+p = acquire();             // Compilefehler: unique_ptr ist nicht kopierbar
+```
+
+Wer das Ergebnis unveränderlich haben will, schreibt `const` an die
+eigene Variable: `const Stats s = compute_stats(...);`. Das kostet nichts
+und verbaut nichts. Warum verschieben bei Ressourcen etwas anderes ist als
+kopieren, zeigt Baustein 03.
 
 **Kopierte Zeiger sind keine kopierten Daten.** Ein Objekt mit einem
 Zeiger-Member wird beim Kopieren flach kopiert: Beide Kopien zeigen auf
