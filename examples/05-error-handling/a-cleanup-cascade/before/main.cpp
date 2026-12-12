@@ -1,5 +1,6 @@
-// before: Fehlerbehandlung im C-Stil. Jeder Fehlerpfad muss alles freigeben,
-// was bis dahin belegt ist. Die Pruefsummen-Kontrolle kam spaeter dazu.
+// before: Fehlerbehandlung mit goto, wie in Treibercode ueblich, in C wie in
+// C++98. Jeder Fehlerpfad muss alles freigeben, was bis dahin belegt ist.
+// Die Pruefsummen-Kontrolle kam spaeter dazu.
 #include "hw.hpp"
 
 // Liefert 0 bei Erfolg, sonst einen negativen Fehlercode.
@@ -31,7 +32,8 @@ unlock:
 
 int main() {
     const int addrs[] = {1, 3, 5, 7};
-    for (int addr : addrs) {
+    for (int i = 0; i < 4; ++i) {
+        const int addr = addrs[i];
         int sum = 0;
         int rc = read_block(addr, &sum);
         std::printf("Adresse %d: rc=%d sum=%d\n", addr, rc, sum);

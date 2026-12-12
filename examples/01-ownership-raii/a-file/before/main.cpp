@@ -1,30 +1,48 @@
-// before: klassischer Stil. Wer fclose aufruft, steht nur im Kopf des Entwicklers.
+// before: C++98-Stil. Die Datei steckt in einer Klasse, aber close() ruft man
+// selbst auf. Einen schliessenden Destruktor hat TextFile absichtlich nicht:
+// Die Klasse wird kopiert (Rueckgabe per Wert, Container), und jede Kopie
+// wuerde beim Zerstoeren dasselbe FILE* schliessen.
 #include <cstdio>
-#include <cstring>
+#include <string>
 
 static int g_open = 0;  // Zaehler offener Handles, macht das Leck sichtbar
-static FILE* tracked_fopen(const char* p, const char* m) {
-    FILE* f = std::fopen(p, m);
-    if (f) ++g_open;
-    return f;
-}
-static void tracked_fclose(FILE* f) { std::fclose(f); --g_open; }
 
-// Liest die Kopfzeile. Rueckgabe: 0 = ok, -1 = Fehler.
-int read_header(const char* path, char* out, int n) {
-    FILE* f = tracked_fopen(path, "r");
-    if (!f) return -1;
-    if (!std::fgets(out, n, f)) return -1;                   // Handle bleibt offen
-    if (std::strncmp(out, "SEMINAR", 7) != 0) return -1;     // Handle bleibt offen
-    tracked_fclose(f);
-    return 0;
+class TextFile {
+public:
+    TextFile() : f_(0) {}
+    bool open(const char* path, const char* mode) {
+        f_ = std::fopen(path, mode);
+        if (f_) ++g_open;
+        return f_ != 0;
+    }
+    void close() { if (f_) { std::fclose(f_); f_ = 0; --g_open; } }
+    bool read_line(std::string& out) {
+        char buf[64];
+        if (!std::fgets(buf, sizeof buf, f_)) return false;
+        out = buf;
+        return true;
+    }
+    void write(const char* text) { std::fputs(text, f_); }
+
+private:
+    FILE* f_;
+};
+
+// Liest die Kopfzeile. Rueckgabe: true = ok.
+bool read_header(const char* path, std::string& out) {
+    TextFile f;
+    if (!f.open(path, "r")) return false;
+    if (!f.read_line(out)) return false;                  // Datei bleibt offen
+    if (out.compare(0, 7, "SEMINAR") != 0) return false;  // Datei bleibt offen
+    f.close();
+    return true;
 }
 
 static void write_file(const char* path, const char* text) {
-    FILE* f = std::fopen(path, "w");
-    if (!f) return;
-    std::fputs(text, f);
-    std::fclose(f);
+    TextFile f;
+    if (!f.open(path, "w")) return;
+    f.write(text);
+    f.close();
 }
 
 int main() {
@@ -32,11 +50,11 @@ int main() {
     write_file("bad.txt", "irgendwas\n");
     write_file("empty.txt", "");
 
-    char line[64];
+    std::string line;
     const char* files[] = {"ok.txt", "bad.txt", "empty.txt", "missing.txt"};
-    for (const char* name : files) {
-        int rc = read_header(name, line, sizeof line);
-        std::printf("%-12s rc=%2d  offene Handles: %d\n", name, rc, g_open);
+    for (int i = 0; i < 4; ++i) {
+        bool ok = read_header(files[i], line);
+        std::printf("%-12s ok=%d  offene Handles: %d\n", files[i], ok, g_open);
     }
     std::remove("ok.txt");
     std::remove("bad.txt");

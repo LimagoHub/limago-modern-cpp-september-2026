@@ -5,8 +5,8 @@ Nummer, eine Verstärkung (`gain`), eine Nullpunktkorrektur (`offset`) und
 einen Messbereich. Die Konfiguration entsteht in zwei Schritten:
 
 ```cpp
-void make_channel(int id, int gain, Channel* out);        // Grundkonfiguration
-void scale_range(const Range* in, int factor, Range* out); // Bereich skalieren
+void make_channel(int id, int gain, Channel& out);        // Grundkonfiguration
+void scale_range(const Range& in, int factor, Range& out); // Bereich skalieren
 ```
 
 Regeln: Ohne Verstärker (`gain == 1`) ist `offset` 0, sonst `100 / gain`. Der

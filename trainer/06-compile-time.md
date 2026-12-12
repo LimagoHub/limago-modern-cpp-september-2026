@@ -99,9 +99,12 @@ Was zu besprechen ist:
 verglichen mit der `void*`-Fassung?**
 
 Antwort, gemessen mit GCC 13.3, `-O2`, `size`, Abschnitt `text`:
-`void*`-Fassung 2167 Bytes, Template-Fassung 1536 Bytes. Die Zahlen sind
-für dieses kleine Programm wenig aussagekräftig, weil `main` nur `push` und
-`pop` je einmal benutzt und der Compiler alles einbettet. Die ehrliche
+`void*`-Klasse 1458 Bytes, Template-Fassung 1536 Bytes. (Die frühere
+`void*`-Fassung mit freien C-Funktionen hatte 2167 Bytes, gemessen vor der
+Umstellung auf C++98-Stil.) Die Zahlen sind für dieses kleine Programm
+wenig aussagekräftig, weil `main` nur `push` und `pop` je einmal benutzt
+und der Compiler alles einbettet. Dass die Template-Fassung hier etwas
+größer ist, sollte man nicht verschweigen: Wer nachmisst, sieht es. Die ehrliche
 Aussage: Jede Instanz ist eigener Code, aber er ist klein und
 typspezifisch (Zuweisung statt `memcpy` mit Laufzeitgröße). Bei vielen
 Instanzen mit großen Funktionen kann ein Template mehr Code erzeugen als

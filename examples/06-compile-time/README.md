@@ -94,7 +94,8 @@ einen verstecken?
 
 Pfad: [`c-generic-buffer/before`](c-generic-buffer/before/main.cpp), [`c-generic-buffer/after`](c-generic-buffer/after/main.cpp)
 
-Ein Ringpuffer im C-Stil speichert beliebige Elemente über `void*` und eine
+Ein Ringpuffer als Klasse ohne Template (C++98-Stil, „Templates blähen
+auf“) speichert beliebige Elemente über `void*` und eine
 Elementgröße. Er wird für `int16_t` angelegt, und jemand legt ein `Sample`
 hinein. Es werden 2 Bytes kopiert, der Rest geht verloren:
 

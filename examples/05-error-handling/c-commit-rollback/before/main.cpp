@@ -1,31 +1,46 @@
-// before: Eine Konfiguration wird Eintrag fuer Eintrag geaendert. Scheitert
-// ein Eintrag mittendrin, ist die Konfiguration halb alt, halb neu.
+// before: C++98-Stil. Die Tabelle ist eine Klasse und prueft jede Aenderung.
+// Aber sie aendert Eintrag fuer Eintrag: Scheitert einer mittendrin, ist die
+// Tabelle halb alt, halb neu.
 #include <cstdio>
+#include <vector>
 
-struct Update { int channel; int gain; };
-
-struct GainTable {
-    int gain[4];
+struct Update {
+    Update(int c, int g) : channel(c), gain(g) {}
+    int channel;
+    int gain;
 };
 
-// Liefert false, wenn ein Eintrag ungueltig ist (gain 1..16).
-bool apply(GainTable& t, const Update* u, int n) {
-    for (int i = 0; i < n; ++i) {
-        if (u[i].channel < 0 || u[i].channel > 3) return false;
-        if (u[i].gain < 1 || u[i].gain > 16) return false;
-        t.gain[u[i].channel] = u[i].gain;
-    }
-    return true;
-}
+class GainTable {
+public:
+    GainTable() { for (int i = 0; i < 4; ++i) gain_[i] = 1; }
 
-void print(const GainTable& t) {
-    std::printf("  Verstaerkungen: %d %d %d %d\n", t.gain[0], t.gain[1], t.gain[2], t.gain[3]);
-}
+    // Liefert false, wenn ein Eintrag ungueltig ist (Kanal 0..3, gain 1..16).
+    bool apply(const std::vector<Update>& updates) {
+        for (std::size_t i = 0; i < updates.size(); ++i) {
+            const Update& u = updates[i];
+            if (u.channel < 0 || u.channel > 3) return false;
+            if (u.gain < 1 || u.gain > 16) return false;
+            gain_[u.channel] = u.gain;
+        }
+        return true;
+    }
+
+    void print() const {
+        std::printf("  Verstaerkungen: %d %d %d %d\n", gain_[0], gain_[1], gain_[2], gain_[3]);
+    }
+
+private:
+    int gain_[4];
+};
 
 int main() {
-    GainTable table = {{1, 1, 1, 1}};
-    const Update batch[] = {{0, 4}, {1, 8}, {2, 32}, {3, 2}};   // 32 ist ungueltig
-    const bool ok = apply(table, batch, 4);
+    GainTable table;
+    std::vector<Update> batch;
+    batch.push_back(Update(0, 4));
+    batch.push_back(Update(1, 8));
+    batch.push_back(Update(2, 32));   // 32 ist ungueltig
+    batch.push_back(Update(3, 2));
+    const bool ok = table.apply(batch);
     std::printf("apply: %s\n", ok ? "ok" : "abgelehnt");
-    print(table);
+    table.print();
 }

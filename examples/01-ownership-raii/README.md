@@ -59,10 +59,13 @@ Jedes Beispiel ist ein eigenständiges Teilprojekt, a und b mit `before/` und
 
 Pfad: [`a-file/before`](a-file/before/main.cpp), [`a-file/after`](a-file/after/main.cpp)
 
-`read_header` öffnet eine Datei und prüft die Kopfzeile. Im Fehlerpfad
-(leere Datei, falscher Kopf) fehlt in `before` das `fclose`. Ein Zähler
-zeigt es: nach den vier Aufrufen sind zwei Handles offen. Nichts im Code
-sagt, wer für das Schließen zuständig ist.
+`read_header` öffnet eine Datei und prüft die Kopfzeile. In `before`
+steckt das `FILE*` in einer Klasse `TextFile` im C++98-Stil, mit `open()`
+und `close()`, aber ohne schließenden Destruktor: Die Klasse wird kopiert,
+und jede Kopie würde dasselbe Handle schließen. Im Fehlerpfad (leere Datei,
+falscher Kopf) fehlt das `close()`. Ein Zähler zeigt es: nach den vier
+Aufrufen sind zwei Handles offen. Nichts im Code sagt, wer für das
+Schließen zuständig ist.
 
 In `after` hält ein `unique_ptr<FILE, FileCloser>` das Handle. `read_header`
 enthält kein `fclose`, der Zähler bleibt bei 0, egal welcher Pfad genommen wird.
@@ -73,7 +76,7 @@ FilePtr f = tracked_fopen(path, "r");
 if (!f) return false;   // früher Ausstieg ist jetzt sicher
 ```
 
-Frage im Seminar: Wo steht, wer `fclose` aufruft?
+Frage im Seminar: Wo steht, wer die Datei schließt?
 
 ### b-cleanup: Mehrere Ressourcen (`goto`-Kaskade)
 
@@ -140,9 +143,9 @@ Pfad: [`exercises/01-ownership-raii`](../../exercises/01-ownership-raii/). Aufga
 Projekten vorkommt:
 
 ```cpp
-Device* dev_open(const char* port, int fail_at);   // nullptr bei Fehler
+Device* dev_open(const char* port, int fail_at);   // 0 bei Fehler
 void    dev_close(Device* d);
-int     dev_read(Device* d, std::uint8_t* out, std::size_t n);   // < 0 bei Fehler
+int     dev_read(Device* d, uint8_t* out, std::size_t n);   // < 0 bei Fehler
 ```
 
 Der Parameter `fail_at` gehört zur Simulation: `0` heißt „Gerät nicht da“,

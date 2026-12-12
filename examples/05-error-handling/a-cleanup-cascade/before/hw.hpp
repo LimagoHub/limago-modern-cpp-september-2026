@@ -28,7 +28,7 @@ inline bool* in_use()  { static bool u[4] = {}; return u; }
 inline Buffer* buf_take() {
     for (int i = 0; i < 4; ++i)
         if (!in_use()[i]) { in_use()[i] = true; ++buffers(); return &pool()[i]; }
-    return nullptr;
+    return 0;
 }
 inline void buf_give(Buffer* b) { in_use()[b - pool()] = false; --buffers(); }
 

@@ -35,7 +35,7 @@ Zu jedem Baustein gibt es `examples/NN-name/` und `exercises/NN-name/`. Darin li
 
 | Verzeichnis | Inhalt |
 |---|---|
-| `examples/NN-name/before/` | Ausgangscode im klassischen Stil, absichtlich schlecht |
+| `examples/NN-name/before/` | Ausgangscode im klassischen Stil (C++98, an der Hardwaregrenze C), absichtlich schlecht |
 | `examples/NN-name/after/` | Moderne Fassung |
 | `exercises/NN-name/start/` | Startpunkt für die Teilnehmer |
 | `exercises/NN-name/solution/` | Lösung |
@@ -61,6 +61,8 @@ Sanitizer gibt es im Gerüst nicht. Ob und wie sie bei Baustein 08 eingesetzt we
 ### Warnstufen
 
 Im `after/`-Code gilt die hohe Warnstufe (MSVC `/W4 /permissive-`, GCC `-Wall -Wextra -Wpedantic` und je nach Version `-Wuse-after-free` und `-Wdangling-reference`). Der Code baut warnungsfrei. Im `before/`-Code ist sie abgeschaltet, weil er absichtlich Leaks und Fehler enthält. Das regelt die `CMakeLists.txt` am Verzeichnisnamen, nur für das jeweilige Target.
+
+Der `before/`-Code ist so geschrieben, wie ein sorgfältiger Entwickler es in C++98 getan hätte: Klassen, Referenzen, `std::` dort, wo Heap erlaubt ist. Er übersetzt mit `-std=c++98`. Reines C steht nur dort, wo es auch in C++-Projekten die Regel ist: Makros, `goto`-Aufräumen in Treibercode, C-APIs der Hardware- und Betriebssystemschicht. Ausnahme ist `03-move/b-sample-buffer`, das zeigt eine Rule of Five im Stil von C++11.
 
 ### Skripte
 
@@ -163,18 +165,18 @@ Warum nicht einfach einen Funktionszeiger `&std::fclose` als Deleter? Das geht, 
 
 Pfad: [`examples/01-ownership-raii/a-file/before`](examples/01-ownership-raii/a-file/before/main.cpp) und [`.../after`](examples/01-ownership-raii/a-file/after/main.cpp).
 
-`read_header` öffnet eine Datei und prüft die Kopfzeile. Hier `before`:
+`read_header` öffnet eine Datei und prüft die Kopfzeile. In `before` steckt das `FILE*` in einer Klasse `TextFile` mit `open()` und `close()`, aber ohne schließenden Destruktor, weil die Klasse kopiert wird und jede Kopie dasselbe Handle schließen würde:
 
 ```cpp
-FILE* f = tracked_fopen(path, "r");
-if (!f) return -1;
-if (!std::fgets(out, n, f)) return -1;                // Handle bleibt offen
-if (std::strncmp(out, "SEMINAR", 7) != 0) return -1;  // Handle bleibt offen
-tracked_fclose(f);
-return 0;
+TextFile f;
+if (!f.open(path, "r")) return false;
+if (!f.read_line(out)) return false;                  // Datei bleibt offen
+if (out.compare(0, 7, "SEMINAR") != 0) return false;  // Datei bleibt offen
+f.close();
+return true;
 ```
 
-Der Fehlerpfad vergisst das `fclose`. Der Zähler im Beispiel zeigt nach vier Aufrufen zwei offene Handles. Den Fehler findet man beim Lesen nur, wenn man bei jedem `return` nachzählt.
+Der Fehlerpfad vergisst das `close()`. Der Zähler im Beispiel zeigt nach vier Aufrufen zwei offene Handles. Den Fehler findet man beim Lesen nur, wenn man bei jedem `return` nachzählt.
 
 In `after` hält ein `FilePtr` das Handle:
 
@@ -186,7 +188,7 @@ if (!std::fgets(buf, sizeof buf, f.get())) return false;
 
 Es gibt kein `fclose` mehr in der Funktion. Jeder Ausstieg schließt die Datei, und man kann den Fehler nicht mehr machen. Ein früher `return` ist jetzt unproblematisch.
 
-**Frage an dich:** Wo steht in `before`, wer `fclose` aufrufen muss? Und wo steht es in `after`?
+**Frage an dich:** Wo steht in `before`, wer die Datei schließen muss? Und wo steht es in `after`?
 
 ### Beispiel b: Mehrere Ressourcen
 

@@ -4,9 +4,9 @@
 Projekten vorkommt:
 
 ```cpp
-Device* dev_open(const char* port, int fail_at);   // nullptr bei Fehler
+Device* dev_open(const char* port, int fail_at);   // 0 bei Fehler
 void    dev_close(Device* d);
-int     dev_read(Device* d, std::uint8_t* out, std::size_t n);   // < 0 bei Fehler
+int     dev_read(Device* d, uint8_t* out, std::size_t n);   // < 0 bei Fehler
 ```
 
 Der Parameter `fail_at` gehört zur Simulation: `0` heißt „Gerät nicht da“,

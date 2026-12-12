@@ -1,13 +1,13 @@
 // before: Drei stille Umwandlungen. Jede kompiliert, keine meldet etwas
 // (ohne Warnstufe), und jede liefert ein falsches Ergebnis.
-#include <cstdint>
+#include <stdint.h>
 #include <cstdio>
 
 int main() {
     // 1. Abschneiden: Die Summe passt nicht in 16 Bit.
-    std::uint8_t header_len = 8;
-    std::uint16_t payload_len = 65530;
-    std::uint16_t total = header_len + payload_len;
+    uint8_t header_len = 8;
+    uint16_t payload_len = 65530;
+    uint16_t total = header_len + payload_len;
     std::printf("Gesamtlaenge: %u (erwartet 65538)\n", static_cast<unsigned>(total));
 
     // 2. Vorzeichen: -1 wird mit einem unsigned verglichen.

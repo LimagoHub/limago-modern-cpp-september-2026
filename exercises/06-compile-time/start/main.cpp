@@ -1,6 +1,6 @@
 // start: Konfiguration eines UART-Bausteins ueber Makros, wie in vielen
 // Hersteller-Headern. Berechnet werden Registeradresse, Teiler und Timeout.
-#include <cstdint>
+#include <stdint.h>
 #include <cstdio>
 
 #define F_CPU 48000000
@@ -18,7 +18,7 @@
 #define PARITY_EVEN 1
 #define PARITY_ODD  2
 
-void configure(std::uint32_t cr_word, std::uint32_t div, std::uint32_t timeout, int parity) {
+void configure(uint32_t cr_word, uint32_t div, uint32_t timeout, int parity) {
     std::printf("  CR-Wort:    0x%08X\n", static_cast<unsigned>(cr_word));
     std::printf("  Teiler:     %u\n", static_cast<unsigned>(div));
     std::printf("  Timeout:    %u Takte\n", static_cast<unsigned>(timeout));

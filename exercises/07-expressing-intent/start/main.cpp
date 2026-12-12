@@ -1,15 +1,15 @@
 // Uebung 07, Start: Das Ereignisprotokoll eines Geraets auswerten.
 // C-Array, Zeiger plus Anzahl, Indexschleifen. Ein Ergebnis ist falsch.
-#include <cstdint>
+#include <stdint.h>
 #include <cstdio>
 
 struct Event {
-    std::uint32_t time_ms;
-    std::uint16_t code;       // Bit 15 gesetzt: Fehler
-    std::uint16_t duration;   // Ausfallzeit in ms, nur bei Fehlern
+    uint32_t time_ms;
+    uint16_t code;       // Bit 15 gesetzt: Fehler
+    uint16_t duration;   // Ausfallzeit in ms, nur bei Fehlern
 };
 
-const std::uint16_t ERROR_BIT = 0x8000;
+const uint16_t ERROR_BIT = 0x8000;
 const int LOG_MAX = 10;
 
 int count_errors(const Event* ev, int n) {

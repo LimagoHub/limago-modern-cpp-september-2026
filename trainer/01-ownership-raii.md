@@ -92,10 +92,13 @@ und kann einzeln weitergegeben werden.
 
 Pfad: [`a-file/before`](../examples/01-ownership-raii/a-file/before/main.cpp), [`a-file/after`](../examples/01-ownership-raii/a-file/after/main.cpp)
 
-`read_header` öffnet eine Datei und prüft die Kopfzeile. Im Fehlerpfad
-(leere Datei, falscher Kopf) fehlt in `before` das `fclose`. Ein Zähler
-zeigt es: nach den vier Aufrufen sind zwei Handles offen. Nichts im Code
-sagt, wer für das Schließen zuständig ist.
+`read_header` öffnet eine Datei und prüft die Kopfzeile. In `before`
+steckt das `FILE*` in einer Klasse `TextFile` im C++98-Stil, mit `open()`
+und `close()`, aber ohne schließenden Destruktor: Die Klasse wird kopiert,
+und jede Kopie würde dasselbe Handle schließen. Im Fehlerpfad (leere Datei,
+falscher Kopf) fehlt das `close()`. Ein Zähler zeigt es: nach den vier
+Aufrufen sind zwei Handles offen. Nichts im Code sagt, wer für das
+Schließen zuständig ist.
 
 In `after` hält ein `unique_ptr<FILE, FileCloser>` das Handle. `read_header`
 enthält kein `fclose`, der Zähler bleibt bei 0, egal welcher Pfad genommen wird.
@@ -106,14 +109,26 @@ FilePtr f = tracked_fopen(path, "r");
 if (!f) return false;   // früher Ausstieg ist jetzt sicher
 ```
 
-Frage im Seminar: Wo steht, wer `fclose` aufruft?
+Frage im Seminar: Wo steht, wer die Datei schließt?
 
 #### Für den Trainer: Antwort
 
-**In `before`: nirgends.** `tracked_fopen` liefert einen `FILE*`. Dass der
-Aufrufer ihn schließen muss, ist eine Konvention aus der C-Bibliothek, die im
-Typ nicht vorkommt. Wer `read_header` liest, muss jeden `return` einzeln
-prüfen. Das Ergebnis dieser Prüfung steht danach wieder nirgends.
+**In `before`: nirgends.** `TextFile` hat ein `close()`, aber dass der
+Benutzer es aufrufen muss, steht nicht im Typ. Wer `read_header` liest, muss
+jeden `return` einzeln prüfen. Das Ergebnis dieser Prüfung steht danach
+wieder nirgends.
+
+**Warum hat `TextFile` keinen Destruktor, der schließt?** Die Frage kommt,
+und sie ist der eigentliche Punkt. RAII gab es schon in C++98, ein
+Destruktor hätte das Leck hier verhindert. Aber eine kopierbare Klasse mit
+schließendem Destruktor schließt dasselbe Handle zweimal, sobald sie kopiert
+wird: bei Rückgabe per Wert, in einem `std::vector`, bei einer
+versehentlichen Übergabe per Wert. Die Abhilfe in C++98 ist ein privater
+Kopierkonstruktor, und dann kann man das Objekt weder zurückgeben noch in
+einen Container legen. Viele Projekte haben sich deshalb für `close()` von
+Hand entschieden. Erst Move (03) löst das: nicht kopierbar, aber
+verschiebbar. `unique_ptr` ist genau das. Hier nur anreißen, nicht
+ausführen.
 
 **In `after`: im Typ, und zwar dreifach.**
 
@@ -265,9 +280,9 @@ Pfad: `exercises/01-ownership-raii/` mit `task.md`, `start/`, `solution/`, `solu
 Projekten vorkommt:
 
 ```cpp
-Device* dev_open(const char* port, int fail_at);   // nullptr bei Fehler
+Device* dev_open(const char* port, int fail_at);   // 0 bei Fehler
 void    dev_close(Device* d);
-int     dev_read(Device* d, std::uint8_t* out, std::size_t n);   // < 0 bei Fehler
+int     dev_read(Device* d, uint8_t* out, std::size_t n);   // < 0 bei Fehler
 ```
 
 Der Parameter `fail_at` gehört zur Simulation: `0` heißt „Gerät nicht da“,
@@ -336,7 +351,7 @@ das Gerät korrekt, der Ausgang `-3` schließt die Datei korrekt. Beide sehen
 // Uebung 01: Messdaten vom Geraet in eine Datei schreiben, klassischer Stil.
 // Absichtlich fehlerhaft: Ein Fehlerausgang laesst etwas offen.
 #include <cstddef>
-#include <cstdint>
+#include <stdint.h>
 #include <cstdio>
 
 // --- Simulierte Geraete-API im C-Stil (nicht aendern) ---------------------
@@ -345,14 +360,17 @@ static int g_open_devices = 0;
 static int g_open_files = 0;
 
 Device* dev_open(const char* /*port*/, int fail_at) {
-    if (fail_at == 0) return nullptr;                 // Geraet nicht da
+    if (fail_at == 0) return 0;                       // Geraet nicht da
     ++g_open_devices;
-    return new Device{fail_at, 0};
+    Device* d = new Device;
+    d->fail_at = fail_at;
+    d->reads = 0;
+    return d;
 }
 void dev_close(Device* d) { --g_open_devices; delete d; }
-int dev_read(Device* d, std::uint8_t* out, std::size_t n) {
+int dev_read(Device* d, uint8_t* out, std::size_t n) {
     if (++d->reads == d->fail_at) return -1;          // Lesefehler
-    for (std::size_t i = 0; i < n; ++i) out[i] = static_cast<std::uint8_t>(i);
+    for (std::size_t i = 0; i < n; ++i) out[i] = static_cast<uint8_t>(i);
     return static_cast<int>(n);
 }
 FILE* tracked_fopen(const char* p, const char* m) {
@@ -368,7 +386,7 @@ int capture(const char* port, const char* file, int fail_at) {
     if (!dev) return -1;
     FILE* out = tracked_fopen(file, "wb");
     if (!out) { dev_close(dev); return -2; }
-    std::uint8_t block[64];
+    uint8_t block[64];
     for (int i = 0; i < 4; ++i) {
         int n = dev_read(dev, block, sizeof block);
         if (n < 0) { tracked_fclose(out); return -3; }
@@ -804,7 +822,7 @@ Gutpfad ist gleich. Auch lokal prüfbar mit dem Preset `mingw-release`.
 
 Vor dem Seminar selbst einmal im Compiler Explorer machen und den Link
 vorbereiten. Vorsicht: `before` und `after` sind nicht bitgleich, weil
-`before` auf zwei Pfaden das `fclose` *nicht* aufruft. Der faire Vergleich
+`before` auf zwei Pfaden das `close()` *nicht* aufruft. Der faire Vergleich
 ist `after` gegen eine *korrigierte* `before`-Fassung. Wer `before`
 unkorrigiert danebenlegt, bekommt den Einwand „der alte Code ist ja kürzer“
 und hat ihn verdient.

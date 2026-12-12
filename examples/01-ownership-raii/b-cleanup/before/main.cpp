@@ -1,11 +1,13 @@
-// before: Cleanup vor jedem return. Jeder neue Fehlerzweig kopiert den bisherigen Cleanup.
+// before: C++98-Stil. Cleanup vor jedem return, jeder neue Fehlerzweig kopiert
+// den bisherigen. Puffer per new[], weil die Groesse spaeter konfigurierbar wird.
+#include <cstddef>
 #include <cstdio>
 
 static int g_file = 0, g_buf = 0, g_conn = 0;  // offene Ressourcen, machen Lecks sichtbar
 
 // Attrappe einer Verbindung (C-API-Stil): kein Netzwerk, conn_send schreibt nichts.
 struct Connection { int id; };
-static Connection* conn_open() { ++g_conn; return new Connection{1}; }
+static Connection* conn_open() { ++g_conn; Connection* c = new Connection; c->id = 1; return c; }
 static void conn_close(Connection* c) { delete c; --g_conn; }
 static int conn_send(Connection*, const char*, std::size_t, bool fail) { return fail ? -1 : 0; }
 
@@ -41,9 +43,10 @@ int main() {
     std::fputs("SEMINAR 1\n", f);
     std::fclose(f);
 
-    struct { const char* path; int fail_at; } cases[] = {
-        {"ok.txt", 0}, {"missing.txt", 0}, {"ok.txt", 1}, {"ok.txt", 2}};
-    for (auto& c : cases) {
+    struct Case { const char* path; int fail_at; };
+    const Case cases[] = {{"ok.txt", 0}, {"missing.txt", 0}, {"ok.txt", 1}, {"ok.txt", 2}};
+    for (int i = 0; i < 4; ++i) {
+        const Case& c = cases[i];
         int rc = send_report(c.path, c.fail_at);
         std::printf("%-12s fail_at=%d rc=%2d  offen: Datei=%d Puffer=%d Verbindung=%d\n",
                     c.path, c.fail_at, rc, g_file, g_buf, g_conn);

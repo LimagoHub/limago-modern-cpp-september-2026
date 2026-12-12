@@ -56,8 +56,9 @@ Jedes Beispiel ist ein eigenständiges Teilprojekt.
 Pfad: [`a-out-param/before`](a-out-param/before/main.cpp), [`a-out-param/after`](a-out-param/after/main.cpp)
 
 `compute_stats` schreibt Minimum, Maximum, Summe und Anzahl in einen
-Out-Parameter. In `before` verlässt sich die Funktion darauf, dass der
-Aufrufer die Struktur vorher richtig vorbelegt hat. Beim ersten Block stimmt
+Out-Parameter, im C++98-Stil als Referenz. `Stats` belegt sich im
+Konstruktor vor, aber nur einmal, und `compute_stats` verlässt sich darauf,
+dass das Objekt frisch ist. Beim ersten Block stimmt
 das. Beim zweiten Block wird dieselbe Variable wiederverwendet, und das
 Ergebnis mischt beide Blöcke: `min=11 mittel=17` statt `min=20 mittel=21`.
 

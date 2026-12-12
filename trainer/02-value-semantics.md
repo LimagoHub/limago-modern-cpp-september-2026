@@ -124,9 +124,10 @@ Kanal 1: gain=4 offset=25 bereich=[-4000, 16000]
 Kanal 2: gain=1 offset=25 bereich=[-1000, 1000]
 ```
 
-1. **Aliasing in `scale_range`.** `main` ruft `scale_range(&c.range, c.gain,
-   &c.range)` auf, `in` und `out` zeigen auf dasselbe Objekt. Die zweite
-   Zeile liest `in->lo`, nachdem die erste Zeile es über `out->lo` schon
+1. **Aliasing in `scale_range`.** `main` ruft `scale_range(c.range, c.gain,
+   c.range)` auf, `in` und `out` sind Referenzen auf dasselbe Objekt. Die
+   `const` an `in` schützt nichts, sie verbietet nur das Schreiben über `in`.
+   Die zweite Zeile liest `in.lo`, nachdem die erste Zeile es über `out.lo` schon
    überschrieben hat: `hi = -4000 + (1000 - (-4000)) * 4 = 16000`. Bei Kanal 2
    mit Faktor 1 fällt es nicht auf, weil sich `lo` nicht ändert.
 2. **Unvollständige Belegung in `make_channel`.** Bei `gain == 1` wird

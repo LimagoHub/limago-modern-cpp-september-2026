@@ -49,16 +49,24 @@ externe Abhängigkeit, und CLAUDE.md schließt die aus.
 
 ## Beispiel a-loops-algorithms
 
-**Frage: In welcher der vier Funktionen steckt der Fehler, und wie lange
+**Frage: In welcher der vier Methoden steckt der Fehler, und wie lange
 braucht ihr, um das zu sehen?**
 
 Antwort: in `remove_dropouts`. Nach dem Verschieben steht an Stelle `i` ein
 neues Element, aber die Schleife zählt `i` trotzdem hoch. Zwei Aussetzer
 direkt hintereinander, und der zweite wird übersprungen. Alle anderen
-Funktionen sind richtig und liefern aus falschen Daten falsche Ergebnisse:
+Methoden sind richtig und liefern aus falschen Daten falsche Ergebnisse:
 Das Minimum ist der stehengebliebene Aussetzer, und der Index der ersten
 Sättigung ist um eins verschoben. `count_above` liefert zufällig das
 richtige Ergebnis, weil -32768 unter jeder Grenze liegt.
+
+**Der Einwand „das gab es doch schon in C++98“** kommt, und er stimmt:
+`remove_if`, `count_if`, `find_if` und `min_element` sind C++98. Ohne
+Lambdas brauchte aber jede Bedingung einen eigenen Funktor, eine Klasse
+irgendwo außerhalb der Funktion, und die Grenze `3000` musste über einen
+Konstruktor hinein. Das war mehr Code als die Schleife, deshalb hat
+kaum jemand es getan. Was C++11 geändert hat, ist nicht der Algorithmus,
+sondern dass die Bedingung an der Aufrufstelle stehen kann.
 
 Erwartbar ist, dass einige zuerst `minimum` verdächtigen, weil dort die
 falsche Zahl erscheint. Das ist der Punkt: Der Fehler zeigt sich an einer
@@ -67,13 +75,13 @@ anderen Stelle, als er entsteht.
 Was zu besprechen ist:
 
 - `remove_if` (C++98) verschiebt in einem Durchlauf, statt bei jedem Treffer
-  den Rest umzukopieren. Die C-Fassung ist quadratisch, `remove_if` linear.
+  den Rest umzukopieren. Die `before`-Fassung ist quadratisch, `remove_if` linear.
   Bei 10 Werten egal, bei einem Puffer von 4096 nicht.
 - Die behaltenen Elemente bleiben in ihrer Reihenfolge (das garantiert
   der Standard für `remove_if`). Hinter dem neuen Ende steht Unbestimmtes.
 - Der Bereich `first`, `last` ersetzt die Variable `n`. Danach kann keine
   Auswertung mehr über das falsche Ende laufen.
-- `minimum` in `before` liest bei `n == 0` `s[0]`. Das Array hat zwar 10
+- `minimum` in `before` liest bei `n_ == 0` `s_[0]`. Das Array hat zwar 16
   Plätze, aber mit einem leeren Bereich ist das Ergebnis Unsinn, und bei
   einem Zeiger auf einen leeren Puffer undefined behavior. `min_element`
   gibt `last` zurück, und `after` prüft das.
@@ -101,6 +109,13 @@ Was zu besprechen ist:
   Die Warnung erscheint also auch in `before`. Ob MSVC warnt, habe ich
   nicht geprüft. Der Punkt bleibt: Die Größe in der Klammer eines
   Parameters ist für den Compiler bedeutungslos.
+- Ehrlich bleiben: Schon C++98 konnte die Größe retten, mit
+  `template <std::size_t N> void clear_buffer(uint8_t (&buf)[N])`. Das
+  steht in kaum einem Projekt, weil die Syntax abschreckt und eine
+  Hilfsbibliothek mit Zeiger plus Länge für alle Puffergrößen passt.
+  `std::array` und `Span` machen dasselbe lesbar. Wer das einwendet, hat
+  recht, und der zweite Fehler (Teilbereich) bleibt auch mit
+  Array-Referenz bestehen.
 - `std::array<T, N>` per Referenz übergeben behält `N`. Kostet nichts, das
   ist ein Zeiger. `fill` statt `memset`.
 - Der zweite Fehler (Kopf nicht von der Länge abgezogen) ist die häufigste
@@ -126,6 +141,11 @@ meist eine Zahl mit „einige“.
 
 Was zu besprechen ist:
 
+- Mit `std::string` hätte C++98 weder abgeschnitten noch die Zeile
+  zerstört, aber jedes `substr` kopiert und allokiert. Für die Teilnehmer
+  ohne Heap ist das keine Option, deshalb ist `before` mit Festpuffern
+  geschrieben. `string_view` ist das, was diese Gruppe immer wollte: Teile
+  eines Puffers, ohne Kopie und ohne Heap.
 - `strtok` schreibt Nullen in den Puffer und hält einen versteckten Zustand
   zwischen Aufrufen. Nicht reentrant, nicht threadsicher. Das ist der
   Grund, warum `before` überhaupt kopieren muss.
