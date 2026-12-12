@@ -2,10 +2,12 @@
 
 ## Worum es geht
 
-Ein Wert ist ein Objekt, das seine Daten selbst enthält und sie mit seiner
-Lebensdauer zusammenhält. Wer einen Wert hat, muss nicht fragen, wem die
-Daten gehören, wie lange sie gültig sind und wer sie noch verändert. Die
-Antwort ist immer: dem Wert, so lange wie der Wert, niemand sonst.
+Ein Wert ist ein Objekt, das seine Daten selbst enthält, statt auf fremde
+Daten zu zeigen. Die Daten entstehen und vergehen mit dem Objekt, und kein
+anderes Objekt teilt sie. Wer einen Wert hat, muss deshalb nicht fragen,
+wem die Daten gehören, wie lange sie gültig sind und wer sie sonst noch
+verändert. Sie gehören dem Wert, sie leben so lange wie er, und außer ihm
+verändert sie niemand.
 
 Im klassischen C++ werden Ergebnisse oft über Zeiger hinausgereicht
 (Out-Parameter), und Objekte merken sich Adressen fremder Daten statt der

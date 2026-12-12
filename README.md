@@ -219,7 +219,7 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/01-ownership
 
 ### Worum es geht
 
-Ein Wert enthält seine Daten selbst und hält sie mit seiner Lebensdauer zusammen. Im klassischen C++ werden Ergebnisse oft über Out-Parameter hinausgereicht, und Objekte merken sich Adressen fremder Daten. Beides spart scheinbar Kopien und verschiebt Verantwortung zum Aufrufer: Er muss Speicher bereitstellen, ihn richtig vorbelegen, darf Ein- und Ausgabe nicht vermischen und muss dafür sorgen, dass die Daten lange genug leben. Nichts davon steht in der Signatur.
+Ein Wert enthält seine Daten selbst, statt auf fremde Daten zu zeigen, und die Daten leben genau so lange wie er. Im klassischen C++ werden Ergebnisse oft über Out-Parameter hinausgereicht, und Objekte merken sich Adressen fremder Daten. Beides spart scheinbar Kopien und verschiebt Verantwortung zum Aufrufer: Er muss Speicher bereitstellen, ihn richtig vorbelegen, darf Ein- und Ausgabe nicht vermischen und muss dafür sorgen, dass die Daten lange genug leben. Nichts davon steht in der Signatur.
 
 Die neue Frage lautet nicht „Wie vermeide ich die Kopie?“, sondern „Wem gehören die Daten?“. Gehören sie dem Ergebnis, wird es per Wert zurückgegeben. Gehören sie dem Objekt, enthält das Objekt sie per Wert.
 
