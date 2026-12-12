@@ -318,6 +318,28 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/05-error-han
 
 ## 06 compile-time
 
+### Worum es geht
+
+In C ist der Präprozessor das Werkzeug für alles, was zur Übersetzungszeit feststehen soll. Er ersetzt Text: kein Typ, kein Gültigkeitsbereich, keine Klammern, die man nicht selbst hinschreibt, und Argumente werden so oft ausgewertet, wie sie im Ersatztext stehen. Generischer Code läuft über `void*` und eine Elementgröße. Modernes C++ holt das in die Sprache: `constexpr` für Konstanten und Berechnungen, `static_assert` für Prüfungen zur Compilezeit, Templates in der Dosis, die man zum Lesen und Benutzen braucht, und `auto` sowie `{}` als Schutz vor stillen Umwandlungen.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-macros-constexpr`](examples/06-compile-time/a-macros-constexpr/) | Drei Makros, drei Fehler (fehlende Klammern, doppelte Auswertung), dagegen `constexpr`, `static_assert` und `std::max` |
+| [`b-silent-conversions`](examples/06-compile-time/b-silent-conversions/) | Abschneiden, Vorzeichen, Gleitkomma nach `int`, dagegen `auto`, `{}` und ausdrückliches Runden |
+| [`c-generic-buffer`](examples/06-compile-time/c-generic-buffer/) | Ringpuffer über `void*` mit falschem Element, dagegen ein Klassentemplate ohne Heap |
+
+**Frage an dich:** Such in deinem Projekt ein funktionsartiges Makro. Ist jedes Argument geklammert, und wird jedes genau einmal ausgewertet?
+
+### Übung
+
+Pfad: [`exercises/06-compile-time`](exercises/06-compile-time/), Aufgabenstellung in [`task.md`](exercises/06-compile-time/task.md).
+
+Ein UART wird über Makros konfiguriert, und drei der vier berechneten Werte sind falsch. Du ersetzt die Makros durch `constexpr`, `constexpr`-Funktionen und ein `enum class` und lässt den Compiler mit `static_assert` prüfen.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/06-compile-time/README.md`](examples/06-compile-time/README.md).
+
 ## 07 expressing-intent
 
 ## 08 undefined-behavior
