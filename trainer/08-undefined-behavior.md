@@ -116,6 +116,18 @@ Was zu besprechen ist:
   Ausdrucks. Die Ausnahme: Bindet man es *direkt* an eine `const&`, lebt
   es so lange wie die Referenz. Über eine Funktion hindurch gilt das nicht,
   und genau das passiert hier.
+- Feinheit, falls jemand nachfragt: `const int& r = read_limits().hi;`
+  ist korrekt. Bindet die Referenz direkt an einen Member eines
+  Temporärobjekts (Member-Zugriff ohne Funktionsaufruf dazwischen),
+  verlängert das die Lebensdauer des ganzen Temporärobjekts
+  ([class.temporary]; die Verlängerung für Subobjekte steht schon in
+  C++11, eindeutig als direkte Bindung geregelt erst seit C++17; GCC
+  verhält sich in allen Modi gleich). Mit GCC 11 bei -O2 und ASan geprüft:
+  Ausgabe 20, keine Meldung. Erst der Weg über eine Funktion, die eine
+  Referenz zurückgibt, bricht die Verlängerung, denn der Compiler sieht an
+  der Aufrufstelle nicht, worauf die zurückgegebene Referenz zeigt. Im
+  Seminar nur auf Nachfrage; die Regel „direkt gebunden ja, über eine
+  Funktion nein“ ist zu fein, um sich darauf zu verlassen.
 - GCC 13 warnt mit `-Wdangling-reference` (in `-Wall`), geprüft. Die
   Warnung ist eine Heuristik und meldet auch Fälle, die korrekt sind.
 - ASan unter Linux meldet `stack-use-after-scope`, geprüft. MSVC ASan

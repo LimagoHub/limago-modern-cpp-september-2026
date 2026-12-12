@@ -112,7 +112,8 @@ Im Debug-Build steht der alte Wert noch auf dem Stack. Im Release-Build hat
 der Compiler den Speicher anders verwendet.
 
 In `after` gibt `upper` einen `int` zurück. Wer eine Referenz braucht,
-benennt das Objekt, dann lebt es bis zum Ende des Blocks. GCC ab 13 warnt
+hält das Ergebnis von `read_limits()` in einer eigenen Variablen; die lebt
+bis zum Ende des Blocks, und eine Referenz in sie hinein ist sicher. GCC ab 13 warnt
 bei der `before`-Fassung mit `-Wdangling-reference`, das in `-Wall`
 enthalten ist. `before` baut ohne Warnstufe, deshalb sieht man dort nichts.
 
