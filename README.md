@@ -315,7 +315,7 @@ Im C-Stil besteht Fehlerbehandlung zum größten Teil aus Aufräumen: Jeder Fehl
 |---|---|
 | [`a-cleanup-cascade`](examples/05-error-handling/a-cleanup-cascade/) | `goto cleanup` mit einem nachträglich eingebauten Fehlerpfad, der alles offen lässt, dagegen RAII mit Fehlercodes ohne Exceptions |
 | [`b-exceptions`](examples/05-error-handling/b-exceptions/) | Dieselbe Aufgabe mit Exceptions: Die Hüllen prüfen und werfen, die Funktionen darüber enthalten nur Ablauf, behandelt wird an einer Stelle |
-| [`c-commit-rollback`](examples/05-error-handling/c-commit-rollback/) | Erst an einer Kopie rechnen, dann festschreiben: nichts Halbes nach einem Fehler |
+| [`c-commit-rollback`](examples/05-error-handling/c-commit-rollback/) | An einer Kopie rechnen und festschreiben, oder erst alles prüfen und dann übernehmen; Kopie mit `swap`, wenn die Regel vom Ergebnis abhängt: nichts Halbes nach einem Fehler |
 | [`d-fallible-construction`](examples/05-error-handling/d-fallible-construction/) | Fabrikfunktion mit `std::optional` für ein Objekt, das es nicht immer geben kann |
 
 **Frage an dich:** Wie viele Zeilen der Funktion mit den meisten Fehlerpfaden in deinem Projekt sind Aufräumen?

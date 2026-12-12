@@ -101,7 +101,7 @@ soll?
 
 ### c-commit-rollback: Nichts Halbes hinterlassen
 
-Pfad: [`c-commit-rollback/before`](c-commit-rollback/before/main.cpp), [`c-commit-rollback/after`](c-commit-rollback/after/main.cpp)
+Pfad: [`c-commit-rollback/before`](c-commit-rollback/before/main.cpp), [`c-commit-rollback/after`](c-commit-rollback/after/main.cpp), [`c-commit-rollback/after-two-phase`](c-commit-rollback/after-two-phase/main.cpp), [`c-commit-rollback/after-swap`](c-commit-rollback/after-swap/main.cpp)
 
 Eine Tabelle mit vier Verstärkungen wird mit einem Satz Änderungen
 aktualisiert. Der dritte Eintrag ist ungültig. In `before` sind danach die
@@ -113,10 +113,32 @@ apply: abgelehnt
 ```
 
 In `after` arbeitet `apply` an einer Kopie und übernimmt sie erst, wenn
-alles geprüft ist. Bei einem Fehler bleibt die Tabelle `1 1 1 1`.
+alles geprüft ist. Bei einem Fehler bleibt die Tabelle `1 1 1 1`. Das ist
+die Grundform, an der man das Prinzip am leichtesten sieht.
 
-Frage im Seminar: Welcher Schritt in `after` darf auf keinen Fall
-scheitern, und warum kann er es nicht?
+Hier ist die Kopie aber nicht nötig, weil jeder Eintrag für sich prüfbar
+ist. `after-two-phase` prüft erst alle Einträge, ohne etwas zu ändern, und
+übernimmt dann alle. Das Übernehmen kann nicht scheitern, die Ausgabe ist
+dieselbe, und es wird nichts kopiert.
+
+In `after-swap` hängt die Regel vom Ergebnis ab: Die Summe aller
+Verstärkungen darf 40 nicht übersteigen. Jeder einzelne Eintrag ist
+gültig, erst die fertige Tabelle nicht. Dort ist die Kopie das richtige
+Werkzeug: an der Kopie arbeiten, prüfen, mit `std::swap` eintauschen.
+
+```text
+apply 1: ok
+  Verstaerkungen: 4 8 16 2
+apply 2: abgelehnt
+  Verstaerkungen: 4 8 16 2
+```
+
+Alle drei Fassungen folgen demselben Prinzip: Alles, was scheitern kann,
+passiert, bevor der Zustand angefasst wird.
+
+Frage im Seminar: Welcher Schritt darf in jeder Fassung auf keinen Fall
+scheitern, und warum kann er es nicht? Woran entscheidest du, welche
+Fassung passt?
 
 ### d-fallible-construction: Ein Objekt, das es nicht immer geben kann
 

@@ -21,7 +21,7 @@ Baustein 05 ist der erste Block an Tag 3. Geschätzt, nicht gemessen:
 |---|---|
 | a-cleanup-cascade | 20 |
 | b-exceptions | 15 |
-| c-commit-rollback | 15 |
+| c-commit-rollback | 25 |
 | d-fallible-construction | 15 |
 | Übung 05 mit Nachbesprechung (ohne Zusatz) | 45 |
 | Diskussion Exceptions ja/nein | 15 |
@@ -127,13 +127,28 @@ Was zu besprechen ist:
 
 ## Beispiel c-commit-rollback
 
-**Frage: Welcher Schritt in `after` darf auf keinen Fall scheitern, und
-warum kann er es nicht?**
+**Frage: Welcher Schritt darf in beiden Fassungen auf keinen Fall
+scheitern, und warum kann er es nicht? Woran entscheidest du, welche
+Fassung passt?**
 
-Antwort: `t = next;`, das Festschreiben. Es ist die Zuweisung eines
-`std::array<int, 4>`, also das Kopieren von 16 Bytes, und kann weder einen
-Fehlercode liefern noch werfen. Alles, was scheitern kann, passiert vorher
-an der Kopie.
+Antwort: In `after` ist es `t = next;`, die Zuweisung eines
+`std::array<int, 4>`. In `after-two-phase` ist es Phase 2, das Schreiben von
+`int`-Werten an Indizes, die Phase 1 geprüft hat. In `after-swap` ist es
+`std::swap(t, next)`. Für ein `std::array<int, 4>` ist das `noexcept` und vertauscht 16
+Bytes. Beides kann weder einen Fehlercode liefern noch werfen.
+
+Die Entscheidung: Ist jeder Eintrag für sich prüfbar, und kann das
+Anwenden nicht scheitern, reichen zwei Phasen ohne Kopie (`after-two-phase`). Hängt
+die Regel vom Ergebnis ab (Summe, Reihenfolge, gegenseitige
+Überschreibung) oder kann das Anwenden selbst scheitern (Allokation,
+Schreiben in Hardware), braucht man einen zweiten Zustand, an dem man
+arbeitet (`after-swap`).
+
+Reihenfolge im Seminar: `after` zuerst, weil man an der Kopie das Prinzip
+am leichtesten sieht. Dann die Frage in die Runde, ob die Kopie hier nötig
+ist. Joachims Einwand beim Durchgang („erzeugt doch Ballast beim
+Kopieren“) ist genau der, den man hören will. Die Antwort ist
+`after-two-phase`, und `after-swap` zeigt, wann die Kopie sich lohnt.
 
 Was zu besprechen ist:
 
@@ -144,9 +159,19 @@ Was zu besprechen ist:
   Fehlercodes gelten: keine Garantie (`before`), Grundgarantie (nichts
   geht verloren, aber der Zustand kann sich geändert haben), starke
   Garantie (`after`), dazu „wirft nie“ (`noexcept`).
-- Kosten: eine Kopie der Tabelle. Bei großen Strukturen kann man die
-  Prüfung von der Änderung trennen: erst alle Einträge prüfen, dann alle
-  anwenden. Das geht nur, wenn das Anwenden selbst nicht scheitern kann.
+- Kosten in `after-swap`: eine Kopie der Tabelle, hier 16 Bytes. Bei
+  großen Strukturen ist das echter Ballast. Dann arbeitet man an einem
+  zweiten, vorab angelegten Puffer und tauscht am Ende Zeiger oder Index,
+  beides `noexcept`, und Platz für zwei Zustände braucht man ohnehin.
+- Ehrlich bleiben: Die Summenregel in `after-swap` ließe sich auch ohne
+  Kopie prüfen, indem man in Phase 1 die Endsumme ausrechnet. Bei einer
+  Summe ist das leicht. Bei Regeln, die die fertige Tabelle als Ganzes
+  brauchen, schreibt man damit die Anwendungslogik ein zweites Mal, und
+  die Kopie ist die einfachere und sicherere Lösung.
+- `t = next;` statt `std::swap` wäre hier genauso sicher, weil die
+  Zuweisung eines `std::array<int, 4>` nicht scheitern kann. Bei einem
+  Member, der allokiert (etwa `std::vector`), kann die Zuweisung werfen,
+  `swap` nicht. Deshalb steht `swap` im Code: Das Muster hält auch dann.
 - `static_cast<std::size_t>` beim Index: `-Wsign-conversion` ist nicht in
   `-Wall -Wextra`, aber manche Teilnehmer haben es an. Nicht vertiefen.
 
