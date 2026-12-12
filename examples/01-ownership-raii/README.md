@@ -52,8 +52,8 @@ Kurz: Man hört auf, Ausgänge zu prüfen, und fängt an, Besitzer festzulegen.
 
 ## Beispiele
 
-Jedes Beispiel ist ein eigenständiges Teilprojekt mit `before/` und `after/`
-und kann einzeln weitergegeben werden.
+Jedes Beispiel ist ein eigenständiges Teilprojekt, a und b mit `before/` und
+`after/`, c als einzelnes `demo/`. Jedes kann einzeln weitergegeben werden.
 
 ### a-file: Datei lesen (`FILE*`)
 
@@ -99,6 +99,36 @@ if (conn_send(conn.get(), buf.get(), n, fail) != 0) return false;  // kein Clean
 ```
 
 Frage im Seminar: Welcher `return` räumt nicht alles auf?
+
+### c-facade-table: Besitzen und benutzen in einer Klasse
+
+Pfad: [`c-facade-table/demo`](c-facade-table/demo/main.cpp), Klasse in [`facade/Table.h`](c-facade-table/demo/facade/Table.h)
+
+Eine kleine Datenbank-Schnittstelle (`db`) braucht fünf Objekte in fester
+Reihenfolge: `DriverManager`, `Connection`, `Statement`, `ResultSet`,
+`ResultSetMetaData`. Die Klasse `Table` versteckt das hinter `next()` und
+`getString()`. Für diesen Baustein ist interessant, wie sie mit Zeigern
+umgeht. Sie mischt bewusst zwei Arten:
+
+- **besitzen:** `std::unique_ptr` als Member für Verbindung, Statement und
+  ResultSet. `Table` ist der einzige Besitzer, ein Destruktor steht nirgends.
+- **benutzen:** Die privaten `get`-Funktionen geben `db::Connection&`,
+  `db::Statement&` usw. heraus. Das ist ein nicht besitzender Zugriff, wie ein
+  roher Zeiger, der nie null ist.
+
+Die Erläuterungen stehen als Kommentar in `Table.h`: wer im Untersystem was
+besitzt (`unique_ptr` aus den Fabrikfunktionen, `optional` für die
+Metadaten, `shared_ptr` für die gemeinsamen Daten), warum die Reihenfolge der
+Member zählt und warum ein leerer `unique_ptr` zugleich das Flag „noch nicht
+angelegt“ ist.
+
+`main` zeigt dieselbe Abfrage einmal ohne Fassade (drei lokale `unique_ptr`)
+und einmal mit, dazu einen Fehlerfall, in dem eine Exception aus dem
+Untersystem kommt und `Table` trotzdem aufräumt.
+
+Fragen im Seminar: Woran erkennt man in `Table`, welcher Zeiger besitzt und
+welcher nur benutzt? Was ginge schief, wenn man die Member `connection` und
+`resultSet` in der Deklaration vertauscht?
 
 ## Übung
 

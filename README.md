@@ -207,6 +207,14 @@ Die Freigabe läuft in umgekehrter Reihenfolge der Deklaration. Das garantiert d
 
 **Frage an dich:** Welcher `return` in `before` räumt nicht alles auf? Wie lange hast du gesucht?
 
+### Beispiel c: Besitzen und benutzen in einer Klasse
+
+Pfad: [`examples/01-ownership-raii/c-facade-table/demo`](examples/01-ownership-raii/c-facade-table/demo/main.cpp), Klasse in [`facade/Table.h`](examples/01-ownership-raii/c-facade-table/demo/facade/Table.h).
+
+Eine Fassade `Table` versteckt eine kleine Datenbank-Schnittstelle aus fünf Klassen. Sie besitzt Verbindung, Statement und ResultSet über `std::unique_ptr`-Member und gibt intern nur Referenzen heraus: benutzen ja, besitzen nein. Die Erläuterungen stehen als Kommentar in `Table.h`.
+
+**Frage an dich:** Woran erkennst du in `Table`, welcher Zeiger besitzt und welcher nur benutzt?
+
 ### Übung
 
 Pfad: [`exercises/01-ownership-raii`](exercises/01-ownership-raii/), Aufgabenstellung in [`task.md`](exercises/01-ownership-raii/task.md).

@@ -189,6 +189,74 @@ Frage „welcher `return` ist falsch?“ gibt es in der neuen Fassung nicht mehr
 Fehlerzweig dazukommt? Antwort: eine Zeile `if (...) return false;`, sonst
 nichts.
 
+### c-facade-table: Besitzen und benutzen in einer Klasse
+
+Pfad: [`c-facade-table/demo`](../examples/01-ownership-raii/c-facade-table/demo/main.cpp), Klasse in [`facade/Table.h`](../examples/01-ownership-raii/c-facade-table/demo/facade/Table.h)
+
+Vorlage: Kurs Design Patterns (Dezember 2026), Tag 3, Facade. Übernommen
+mit drei Änderungen: Die Daten sind in `Database.h` eingebettet statt aus
+einer CSV-Datei gelesen, weil die CMake-Vorlage für alle Teilprojekte gleich
+ist und kein `DATA_FILE` setzt. `virtual ~Table()` ist entfallen, weil
+`Table` keine Basisklasse ist und der Kurs ohne Vererbung auskommt. Und
+`getZeile()` ist entfallen, siehe unten.
+
+*Geprüft: GCC 13.3 unter Linux, `-std=c++17 -Wall -Wextra -Wpedantic -O2`,
+warnungsfrei; mit AddressSanitizer und UBSan ohne Befund. Nicht geprüft:
+MinGW-GCC 13.1 und MSVC.*
+
+**Frage: Woran erkennt man, welcher Zeiger besitzt und welcher nur
+benutzt?**
+
+Antwort: am Typ. `std::unique_ptr<db::Statement>` besitzt,
+`db::Statement&` benutzt. Ein roher Zeiger `db::Statement*` hätte dieselbe
+Bedeutung wie die Referenz, nur mit „kann null sein“. Die Regel für die
+Gruppe: Ein roher Zeiger oder eine Referenz ist nicht verboten, sondern
+bedeutet „gehört mir nicht“. Verboten ist ein roher Zeiger, der besitzt,
+also einer, auf den irgendwann jemand `delete` oder `free` anwenden muss.
+
+**Frage: Was ginge schief, wenn man `connection` und `resultSet` in der
+Deklaration vertauscht?**
+
+Antwort: In dieser Simulation nichts Sichtbares, weil die Daten über
+`std::shared_ptr<const Database>` gemeinsam besessen werden und jedes Objekt
+sie am Leben hält. In einer echten Datenbank-API hängt das ResultSet an
+seinem Statement und das Statement an seiner Verbindung, oft über rohe
+Handles. Member werden in umgekehrter Deklarationsreihenfolge zerstört.
+Steht `connection` zuletzt in der Deklaration, wird die Verbindung zuerst
+geschlossen, und das ResultSet greift danach auf eine geschlossene
+Verbindung zu. Die Reihenfolge der Member ist also Teil der Korrektheit und
+gehört kommentiert, wie in `Table.h`.
+
+Was zu besprechen ist:
+
+- `Table` hat keinen Destruktor, keinen Kopierschutz und keine
+  Move-Operationen. Kopieren ist trotzdem verboten, weil `unique_ptr` nicht
+  kopierbar ist. Rule of Zero, bevor sie in 03 ihren Namen bekommt.
+- Lazy Initialization mit `unique_ptr`: Der leere Zeiger ist der Zustand
+  „noch nicht angelegt“. Kein zusätzliches Flag, keine Gefahr, dass Flag und
+  Zeiger auseinanderlaufen.
+- Die Fabrikfunktionen im Untersystem (`getConnection`, `createStatement`,
+  `executeQuery`) geben `std::unique_ptr` zurück. Das ist der Vertrag „das
+  gehört jetzt dir“ in der Signatur. In einer C-API stünde dort ein roher
+  Zeiger und im Handbuch, welche `_free`-Funktion ihn freigibt.
+- `std::optional<db::ResultSetMetaData>` für die Metadaten: Wert statt
+  Heap. Vorgriff auf 02, nur erwähnen.
+- Der Fehlerfall in `main`: `executeQuery` wirft, nachdem Connection und
+  Statement schon angelegt sind. Beide werden beim Verlassen des `try`
+  freigegeben. Vorgriff auf 05.
+- `const std::string sql_` als Member verhindert die Move-Zuweisung von
+  `Table`. Für das Beispiel egal, als Muster aber nicht empfehlenswert.
+  Kommt in 03 wieder.
+
+**Fehler in der Vorlage (behoben):** In der Fassung im Design-Pattern-Kurs
+ruft `getZeile()` sich in ihrer Schleife selbst auf (`getZeile()[...]`
+statt `zeile[...]`). Das ist eine Endlosrekursion, das Programm stürzt mit
+einem Stack Overflow ab, sobald `next()` die erste Zeile übernimmt (unter
+Linux nachvollzogen: Segmentation fault). Hier greifen `exchangeData` und
+`getString` direkt auf `zeile` zu. Die Vorbelegung mit `"/*Empty*/"`, die
+`getZeile()` wohl leisten sollte, ist entfallen. Wer eine Spalte vor dem
+ersten `next()` liest, bekommt von `zeile.at()` eine `std::out_of_range`.
+
 ## Übung
 
 Pfad: `exercises/01-ownership-raii/` mit `task.md`, `start/`, `solution/`, `solution-zusatz/`
