@@ -293,6 +293,29 @@ Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/04-types-inv
 
 ## 05 error-handling
 
+### Worum es geht
+
+Im C-Stil besteht Fehlerbehandlung zum größten Teil aus Aufräumen: Jeder Fehlerpfad muss freigeben, was bis dahin belegt ist, und wer später einen Fehlerpfad einbaut, muss das wissen. Mit RAII räumen die Destruktoren auf, auf jedem Weg aus der Funktion, und jeder Fehlerpfad ist ein schlichtes `return` oder `throw`. Fehlercodes und Exceptions werden gleichrangig behandelt: Welches von beiden ein Projekt benutzt, ist eine Randbedingung. Der Gewinn liegt in beiden Fällen bei RAII.
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-cleanup-cascade`](examples/05-error-handling/a-cleanup-cascade/) | `goto cleanup` mit einem nachträglich eingebauten Fehlerpfad, der alles offen lässt, dagegen RAII mit Fehlercodes ohne Exceptions |
+| [`b-exceptions`](examples/05-error-handling/b-exceptions/) | Dieselbe Funktion mit Exceptions und denselben RAII-Hüllen |
+| [`c-commit-rollback`](examples/05-error-handling/c-commit-rollback/) | Erst an einer Kopie rechnen, dann festschreiben: nichts Halbes nach einem Fehler |
+| [`d-fallible-construction`](examples/05-error-handling/d-fallible-construction/) | Fabrikfunktion mit `std::optional` für ein Objekt, das es nicht immer geben kann |
+
+**Frage an dich:** Wie viele Zeilen der Funktion mit den meisten Fehlerpfaden in deinem Projekt sind Aufräumen?
+
+### Übung
+
+Pfad: [`exercises/05-error-handling`](exercises/05-error-handling/), Aufgabenstellung in [`task.md`](exercises/05-error-handling/task.md).
+
+Ein Schreibvorgang auf den Flash muss mit genau einem `commit` oder `abort` enden, und zwei Fehlerpfade halten sich nicht daran. Du baust RAII-Klassen für Sperre und Transaktion und stellst auf Fehlercodes um, im Zusatz auf Exceptions.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/05-error-handling/README.md`](examples/05-error-handling/README.md).
+
 ## 06 compile-time
 
 ## 07 expressing-intent

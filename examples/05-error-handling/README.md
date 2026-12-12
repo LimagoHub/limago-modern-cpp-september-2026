@@ -2,12 +2,180 @@
 
 ## Worum es geht
 
+Im klassischen C-Stil besteht Fehlerbehandlung zum größten Teil aus
+Aufräumen. Jeder Fehlerpfad muss alles freigeben, was bis dahin belegt
+wurde, in der richtigen Reihenfolge. Mit `goto cleanup` oder verschachtelten
+`if` geht das, solange niemand die Funktion ändert. Kommt ein neuer
+Fehlerpfad dazu, muss der Autor wissen, was an dieser Stelle schon belegt
+ist. Vergisst er es, bleibt eine Sperre gehalten oder ein Deskriptor offen.
+
+Dieser Baustein baut auf 01 auf: Wenn jede Ressource einem Objekt gehört,
+gibt es keinen Aufräumcode mehr in den Fehlerpfaden. Das gilt unabhängig
+davon, wie der Fehler transportiert wird. Fehlercodes und Exceptions werden
+hier gleichrangig behandelt. Welches von beiden ein Projekt benutzt, ist
+eine Randbedingung, keine Qualitätsfrage.
+
 ## Die Denkumstellung
+
+Die alte Frage lautet: *Was muss ich an dieser Stelle aufräumen?* Sie stellt
+sich an jedem Fehlerpfad neu.
+
+Die neue Frage lautet: *Wem gehört die Ressource?* Sie stellt sich einmal,
+beim Belegen. Danach ist jeder Fehlerpfad ein `return` oder ein `throw`.
+
+Drei Dinge gehören dazu:
+
+- **Aufräumen ist Sache der Destruktoren.** In umgekehrter Reihenfolge des
+  Anlegens, auf jedem Weg aus der Funktion.
+- **Erst rechnen, dann festschreiben.** Wer an einer Kopie arbeitet und das
+  Ergebnis erst am Ende übernimmt, hinterlässt bei einem Fehler nichts
+  Halbes.
+- **Ein Konstruktor ohne Exceptions kann nicht scheitern.** Hängt die
+  Invariante von der Hardware ab, prüft eine Fabrikfunktion vorher und
+  liefert „vielleicht ein Objekt“.
 
 ## Beispiele
 
+Jedes Beispiel ist ein eigenständiges Teilprojekt.
+
+### a-cleanup-cascade: Aufräumen auf jedem Fehlerpfad
+
+Pfad: [`a-cleanup-cascade/before`](a-cleanup-cascade/before/main.cpp), [`a-cleanup-cascade/after`](a-cleanup-cascade/after/main.cpp), C-Schicht in [`hw.hpp`](a-cleanup-cascade/before/hw.hpp)
+
+`read_block` sperrt den Bus, öffnet ein Gerät, holt einen Puffer aus einem
+Pool und liest. `before` räumt im C-Stil mit `goto` auf. Die
+Prüfsummen-Kontrolle wurde später eingebaut, mit einem schlichten
+`return`:
+
+```text
+Adresse 1: rc=0 sum=2720
+Adresse 3: rc=-1 sum=0
+Adresse 5: rc=-3 sum=0
+Adresse 7: rc=-4 sum=0
+belegt geblieben: Sperren 1, Deskriptoren 1, Puffer 1
+```
+
+`after` benutzt drei RAII-Hüllen ([`raii.hpp`](a-cleanup-cascade/after/raii.hpp)):
+`BusLock`, `Device` und einen `std::unique_ptr` mit Deleter für den Puffer.
+Jeder Fehlerpfad ist ein `return`, der Fehler ist ein `enum class` in einem
+kleinen Ergebnis-`struct`. Am Ende ist nichts belegt. Das Beispiel baut auch
+mit `-fno-exceptions`.
+
+Frage im Seminar: Was hätte der Autor der Prüfsummen-Kontrolle in `before`
+wissen müssen, um es richtig zu machen? Und in `after`?
+
+### b-exceptions: Dieselbe Funktion mit Exceptions
+
+Pfad: [`b-exceptions/demo`](b-exceptions/demo/main.cpp)
+
+Dieselben RAII-Hüllen, dieselbe Funktion, nur dass jeder Fehler eine
+Exception wirft. Der Rumpf von `read_block` enthält nur noch den Gutfall und
+die Prüfungen, der Rückgabetyp ist wieder ein schlichtes `int`. Aufgeräumt
+wird beim Stack Unwinding von denselben Destruktoren.
+
+Frage im Seminar: Vergleich `b-exceptions` mit `a-cleanup-cascade/after`.
+Was ist verschieden, und was ist gleich?
+
+### c-commit-rollback: Nichts Halbes hinterlassen
+
+Pfad: [`c-commit-rollback/before`](c-commit-rollback/before/main.cpp), [`c-commit-rollback/after`](c-commit-rollback/after/main.cpp)
+
+Eine Tabelle mit vier Verstärkungen wird mit einem Satz Änderungen
+aktualisiert. Der dritte Eintrag ist ungültig. In `before` sind danach die
+ersten beiden Änderungen übernommen, die letzten nicht:
+
+```text
+apply: abgelehnt
+  Verstaerkungen: 4 8 1 1
+```
+
+In `after` arbeitet `apply` an einer Kopie und übernimmt sie erst, wenn
+alles geprüft ist. Bei einem Fehler bleibt die Tabelle `1 1 1 1`.
+
+Frage im Seminar: Welcher Schritt in `after` darf auf keinen Fall
+scheitern, und warum kann er es nicht?
+
+### d-fallible-construction: Ein Objekt, das es nicht immer geben kann
+
+Pfad: [`d-fallible-construction/demo`](d-fallible-construction/demo/main.cpp)
+
+`SensorLink` hat die Invariante „das Gerät ist da und hat den Selbsttest
+bestanden“. Ob das so ist, weiß man erst zur Laufzeit. Der Konstruktor ist
+privat. Die Fabrikfunktion `SensorLink::open` prüft und liefert ein
+`std::optional<SensorLink>` (C++17), leer, wenn es nicht geht. Sie ist
+`[[nodiscard]]` (C++17), wer das Ergebnis verwirft, bekommt eine Warnung.
+
+```text
+Adresse 1: verbunden, erstes Byte 11
+Adresse 3: kein Sensor
+Adresse 5: kein Sensor
+```
+
+Frage im Seminar: Was sagt `std::optional` dem Aufrufer nicht, und wie
+bekäme er es heraus?
+
 ## Übung
+
+Pfad: [`exercises/05-error-handling`](../../exercises/05-error-handling/). Aufgabenstellung in
+[`task.md`](../../exercises/05-error-handling/task.md), Startpunkt in
+[`start/`](../../exercises/05-error-handling/start/main.cpp).
+
+Messwerte werden in einen Flash-Slot geschrieben. Ein Schreibvorgang muss
+mit genau einem `commit` oder `abort` enden, und solange er läuft, muss die
+Bus-Sperre gehalten werden. Zwei Fehlerpfade halten sich nicht daran. Du
+baust RAII-Hüllen und stellst auf Fehlercodes ohne Aufräumcode um, im Zusatz
+auf Exceptions.
 
 ## Stolpersteine
 
+**Ein Destruktor darf nicht werfen.** Destruktoren sind seit C++11
+implizit `noexcept`. Wirft einer während des Stack Unwinding, ruft das
+Programm `std::terminate` auf. Ein Destruktor, dessen Freigabe scheitern
+kann (`close` liefert einen Fehler), kann den Fehler nur protokollieren.
+Wer ihn behandeln will, bietet eine eigene Funktion an, etwa `close()` oder
+`commit()`, die einen Fehler melden kann.
+
+**Ein Konstruktor, der wirft, hat keinen Destruktoraufruf.** Das Objekt
+existierte nie. Aufgeräumt werden nur die Member und Basisklassen, die
+schon fertig konstruiert waren. Deshalb gehört jede Ressource in ein
+eigenes Member-Objekt und nicht als roher Zeiger in den Konstruktor.
+
+**Eine Exception, die niemand fängt, räumt womöglich nicht auf.** Ob vor
+`std::terminate` der Stack abgebaut wird, ist implementierungsabhängig. In
+`main` einen `catch` haben, wenn es auf das Aufräumen ankommt.
+
+**`-fno-exceptions` und die Standardbibliothek.** Mit ausgeschalteten
+Exceptions brechen Funktionen, die sonst werfen würden, das Programm ab:
+`std::vector::at` außerhalb der Grenzen, `new` ohne Speicher,
+`std::optional::value` auf einem leeren `optional`. Wer ohne Exceptions
+arbeitet, prüft vorher (`if (opt)`, `size()`) statt hinterher.
+
+**Fehlercodes, die niemand prüft.** Ein Rückgabewert, der verworfen wird,
+ist ein verlorener Fehler. `[[nodiscard]]` (C++17) lässt den Compiler
+warnen. GCC kennt seit langem `__attribute__((warn_unused_result))`.
+
+**`std::optional` verliert den Grund.** Es sagt nur, dass es nicht ging.
+Wer den Grund braucht, gibt ein `struct` aus Fehlercode und Wert zurück
+(wie in `a-cleanup-cascade/after`) oder, ab C++23, `std::expected`.
+
 ## Diskussionspunkte
+
+**„Bei uns sind Exceptions verboten.“** Dann bleibt der Gewinn trotzdem
+derselbe: `a-cleanup-cascade/after` braucht keine Exceptions und hat keinen
+Aufräumcode in den Fehlerpfaden. RAII ist von Exceptions unabhängig.
+
+**„Exceptions sind langsam.“** Bei den verbreiteten Implementierungen
+(Itanium-ABI bei GCC unter Linux, SEH-basiert bei MSVC unter x64) kostet
+der Gutfall nichts oder fast nichts, der geworfene Fall viel, und der Code
+wird größer durch die Unwind-Tabellen. Ob das zählt, hängt vom System ab.
+Auf Controllern mit wenig Flash ist die Codegröße oft das eigentliche
+Argument. Wer es für das eigene System wissen will, misst Codegröße und
+Laufzeit mit und ohne `-fno-exceptions`.
+
+**„`goto cleanup` ist doch sauber.“** Ist es, solange es niemand ändert.
+`a-cleanup-cascade/before` war korrekt, bis eine Prüfung dazukam. Mit RAII
+gibt es diese Art von Änderung nicht mehr, die man falsch machen kann.
+
+**Die Abschlussfrage für den Baustein:** Such in deinem Projekt die
+Funktion mit den meisten Fehlerpfaden. Wie viele Zeilen davon sind
+Aufräumen?

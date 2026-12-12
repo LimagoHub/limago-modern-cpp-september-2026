@@ -1,0 +1,242 @@
+# 05-error-handling — Trainerfassung
+
+*Antworten auf die Seminarfragen, Lösung der Übung und Hinweise zur
+Durchführung. Die Teilnehmerfassung ist
+[`examples/05-error-handling/README.md`](../examples/05-error-handling/README.md)
+und [`exercises/05-error-handling/task.md`](../exercises/05-error-handling/task.md).*
+
+*Geprüft: alle Beispiele und die Übung mit GCC 13.3 unter Linux,
+`-std=c++17 -Wall -Wextra -Wpedantic -O2`, warnungsfrei und mit der
+angegebenen Ausgabe. `a-cleanup-cascade/after`, `d-fallible-construction`
+und `solution/` zusätzlich mit `-fno-exceptions`; `solution/` und
+`solution-zusatz/` zusätzlich mit `-std=c++14`. Über CMake mit dem Preset
+`mingw-release` (unter Linux mit dem System-GCC) gebaut. Nicht geprüft:
+MinGW-GCC 13.1 und MSVC.*
+
+## Einordnung und Zeit
+
+Baustein 05 ist der erste Block an Tag 3. Geschätzt, nicht gemessen:
+
+| Teil | Minuten |
+|---|---|
+| a-cleanup-cascade | 20 |
+| b-exceptions | 15 |
+| c-commit-rollback | 15 |
+| d-fallible-construction | 15 |
+| Übung 05 mit Nachbesprechung (ohne Zusatz) | 45 |
+| Diskussion Exceptions ja/nein | 15 |
+
+Gut zwei Stunden. d schließt die Frage aus 04 („und wenn der Konstruktor
+scheitern kann?“), deshalb am Anfang des Tages kurz daran erinnern.
+
+Die Haltung des Bausteins steht im Kundenvorschlag: Exceptions und
+Fehlercodes sind gleichrangig. Nicht für Exceptions werben. Der Satz, der
+tragen muss: „Der Gewinn liegt bei RAII, und den habt ihr auf beiden
+Wegen.“ Wer das gegen Exceptions eingestellte Publikum mit Exceptions
+überzeugen will, verliert die Gruppe für den Rest des Tages.
+
+Reihenfolge: a zeigt den Gewinn ohne Exceptions, b denselben Code mit
+Exceptions. Dann sieht jeder, dass der Unterschied klein ist. Erst danach c
+und d.
+
+## Beispiel a-cleanup-cascade
+
+**Frage: Was hätte der Autor der Prüfsummen-Kontrolle in `before` wissen
+müssen? Und in `after`?**
+
+Antwort: In `before` hätte er wissen müssen, dass an dieser Stelle Sperre,
+Deskriptor und Puffer belegt sind, und dass deshalb `rc = -4; goto give;`
+richtig ist. Das steht nirgends, man muss die Funktion von oben lesen. In
+`after` muss er nichts wissen. `return` ist an jeder Stelle richtig.
+
+Was zu besprechen ist:
+
+- `before` war vor der Änderung korrekt. `goto cleanup` ist kein schlechtes
+  Muster, es ist ein zerbrechliches. Den Kollegen, die es seit Jahren
+  benutzen, nicht unterstellen, sie hätten es falsch gemacht.
+- Die Reihenfolge in `after`: `BusLock` wird zuerst angelegt und zuletzt
+  zerstört. Das Gerät wird also geschlossen, solange der Bus noch gesperrt
+  ist. Genau so, wie es das `goto`-Muster auch tut, nur ohne dass es
+  jemand hinschreiben muss.
+- `ReadResult` ist ein `struct` aus Fehler und Wert. Das ist die einfachste
+  Form, die mit C++11 geht. `std::expected<int, ReadError>` (C++23) macht
+  dasselbe mit besserer Schnittstelle. Wer C++17 hat, kann
+  `std::variant<int, ReadError>` nehmen, das ist aber umständlicher zu
+  lesen. Ich würde beim `struct` bleiben.
+- `goto` über eine Initialisierung hinweg ist in C++ verboten. Deshalb
+  steht in `before` der innere Block. In C geht das, und dort sieht man
+  diesen Code oft ohne Block.
+
+## Beispiel b-exceptions
+
+**Frage: Was ist verschieden, und was ist gleich?**
+
+Antwort: Gleich sind die drei RAII-Hüllen und die Reihenfolge der
+Freigabe. Verschieden ist nur der Transport des Fehlers: `throw` statt
+`return {Fehler, 0}`, `int` statt `ReadResult`, `try/catch` beim Aufrufer
+statt `if`. Der eigentliche Gewinn (kein Aufräumcode) ist in beiden Fassungen
+derselbe.
+
+Was zu besprechen ist:
+
+- Codegröße, gemessen mit GCC 13.3 unter Linux, `-O2`, `size`, Abschnitt
+  `text`: `a-cleanup-cascade/after` 2461 Bytes, mit
+  `-fno-exceptions -fno-asynchronous-unwind-tables` 2361 Bytes,
+  `b-exceptions` 4413 Bytes. Die Zahlen gelten für ein dynamisch gegen
+  libstdc++ gelinktes Programm. Auf einem Controller mit statisch gelinkter
+  Laufzeit kommt die Exception-Laufzeit dazu, das sind typischerweise
+  einige zehn KB (nicht gemessen, hängt stark von der Toolchain ab). Das
+  ist der ehrliche Kern von „Exceptions gehen bei uns nicht“.
+- Was im Gutfall passiert: bei den tabellenbasierten Implementierungen
+  (GCC, MSVC auf x64) fast nichts. Der Preis ist die Größe und die Zeit
+  beim Werfen. Nicht nachgemessen; wer es zeigen will, Compiler Explorer.
+- `std::runtime_error` ist hier bewusst die einzige Ausnahmeklasse. Eigene
+  Hierarchien von Ausnahmeklassen sind Vererbung, und die lassen wir im
+  Seminar weg. Wenn gefragt: `std::system_error` mit einem
+  `std::error_code` (beide C++11) trägt einen Fehlercode und braucht keine
+  eigene Klasse.
+
+## Beispiel c-commit-rollback
+
+**Frage: Welcher Schritt in `after` darf auf keinen Fall scheitern, und
+warum kann er es nicht?**
+
+Antwort: `t = next;`, das Festschreiben. Es ist die Zuweisung eines
+`std::array<int, 4>`, also das Kopieren von 16 Bytes, und kann weder einen
+Fehlercode liefern noch werfen. Alles, was scheitern kann, passiert vorher
+an der Kopie.
+
+Was zu besprechen ist:
+
+- Das ist dieselbe Idee wie copy-and-swap aus 03, nur ohne Klasse. Der
+  Fachbegriff ist „starke Garantie“: Entweder klappt die Operation ganz,
+  oder es hat sich nichts geändert.
+- Die drei Stufen der Exception-Sicherheit kurz nennen, weil sie auch für
+  Fehlercodes gelten: keine Garantie (`before`), Grundgarantie (nichts
+  geht verloren, aber der Zustand kann sich geändert haben), starke
+  Garantie (`after`), dazu „wirft nie“ (`noexcept`).
+- Kosten: eine Kopie der Tabelle. Bei großen Strukturen kann man die
+  Prüfung von der Änderung trennen: erst alle Einträge prüfen, dann alle
+  anwenden. Das geht nur, wenn das Anwenden selbst nicht scheitern kann.
+- `static_cast<std::size_t>` beim Index: `-Wsign-conversion` ist nicht in
+  `-Wall -Wextra`, aber manche Teilnehmer haben es an. Nicht vertiefen.
+
+## Beispiel d-fallible-construction
+
+**Frage: Was sagt `std::optional` dem Aufrufer nicht, und wie bekäme er es
+heraus?**
+
+Antwort: den Grund. Adresse 3 (kein Gerät) und Adresse 5 (Selbsttest
+gescheitert) sehen gleich aus. Wege, den Grund mitzugeben: ein `struct`
+mit Fehler und `optional`, `std::variant<SensorLink, OpenError>` (C++17),
+`std::expected<SensorLink, OpenError>` (C++23), oder eine Exception aus dem
+Konstruktor, wenn Exceptions erlaubt sind.
+
+Was zu besprechen ist:
+
+- Der Konstruktor ist privat. Damit ist `open` der einzige Weg zu einem
+  `SensorLink`, und jeder `SensorLink`, den es gibt, ist gültig. Das ist die
+  Invariante aus 04, jetzt mit einer Bedingung, die sich erst zur Laufzeit
+  zeigt.
+- `std::optional<SensorLink>` geht, obwohl `SensorLink` nur verschoben werden
+  kann (`Device` hat keinen Kopierkonstruktor). Das ist 03 in Anwendung.
+- `[[nodiscard]]` auf `open`: GCC warnt mit `-Wunused-result`, das ist
+  standardmäßig an. Geprüft.
+- Für C++14-Toolchains ohne `std::optional`: das Muster aus Übung 03, ein
+  Handle mit leerem Zustand und `valid()`. Das schwächt die Invariante
+  („gültig oder leer“), ist aber ehrlich, solange jeder Benutzer `valid()`
+  prüft. Eine eigene kleine `Optional`-Klasse ist möglich, aber nicht
+  trivial richtig zu schreiben (Ausrichtung, Destruktor, Move). Nicht im
+  Kurs schreiben lassen.
+
+## Übung 05
+
+**Schritt 1, durch Lesen:**
+
+- Slot 2: `flash::begin` scheitert, `return -1` ohne `bus_unlock`. Die
+  Sperre bleibt gehalten.
+- Slot 3: `write` scheitert, `bus_unlock` wird aufgerufen, aber der
+  Schreibvorgang wird nicht mit `abort` beendet. Er bleibt offen.
+
+Ausgabe `start`:
+
+```text
+  begin(slot 1)
+  commit(101)
+Slot 1: rc=0
+Slot 2: rc=-1
+  begin(slot 3)
+Slot 3: rc=-2
+Sperren gehalten: 1, offene Schreibvorgaenge: 1, festgeschrieben: 1
+```
+
+**Lösung:** [`exercises/05-error-handling/solution/main.cpp`](../exercises/05-error-handling/solution/main.cpp).
+Ausgabe:
+
+```text
+  begin(slot 1)
+  commit(101)
+Slot 1: fehler=0
+Slot 2: fehler=1
+  begin(slot 3)
+  abort(103)
+Slot 3: fehler=2
+Sperren gehalten: 0, offene Schreibvorgaenge: 0, festgeschrieben: 1
+```
+
+**Zusatz:** [`solution-zusatz/main.cpp`](../exercises/05-error-handling/solution-zusatz/main.cpp),
+gleiche Abfolge mit „Slot belegt“ und „Datensatz ungueltig“ als Meldung.
+
+Was in der Nachbesprechung zu zeigen ist:
+
+- **`commit()` setzt den Handle auf -1.** Danach weiß der Destruktor, dass
+  nichts mehr abzubrechen ist. Das ist dasselbe Muster wie der leere Zustand
+  nach einem Move in 03. Der häufigste Fehler (erwartet, nicht erprobt):
+  ein `bool committed_`, das in `commit()` vergessen wird, oder `commit()`
+  ruft `flash::commit` auf und der Destruktor danach noch `abort`.
+- **Warum `abort` im Destruktor und nicht `commit`:** Ein Destruktor läuft
+  auch auf Fehlerpfaden. Wer dort festschreibt, schreibt halbe Daten fest.
+  Festschreiben ist eine bewusste Handlung und gehört in eine eigene
+  Funktion, die einen Fehler melden kann. Das beantwortet auch die zweite
+  Zusatzfrage: Könnte `flash::commit` scheitern, gibt `commit()` einen
+  Fehler zurück (oder wirft), und der Aufrufer entscheidet. Ein Destruktor
+  könnte das nicht.
+- **Reihenfolge:** `lock` wird vor `tx` angelegt und nach `tx` zerstört.
+  Der Abbruch passiert also, während die Sperre noch gehalten wird. Das
+  verlangt die Schicht.
+- **Zusatz, Konstruktor wirft:** Der Destruktor von `FlashTransaction` wird
+  nicht aufgerufen, weil das Objekt nie fertig war. Er muss auch nicht, weil
+  `begin` gescheitert ist und nichts abzubrechen ist. `lock` war schon
+  fertig und wird beim Unwinding freigegeben. Genau deshalb gehören Sperre
+  und Transaktion in zwei Objekte und nicht in eines.
+- **Diese Klasse ist ein allgemeines Muster.** Datenbank-Transaktion,
+  Firmware-Update mit Bestätigung, Konfiguration mit „Übernehmen“: überall
+  „abbrechen, wenn niemand bestätigt hat“.
+
+## Diskussionspunkte (Trainer)
+
+**„Bei uns sind Exceptions verboten.“** Nicht dagegen argumentieren. Die
+Vorgabe hat Gründe (Codegröße, Determinismus, Zertifizierung, alte
+Toolchains). Zeigen, dass a-after alles Wesentliche ohne Exceptions
+leistet. Wer nachfragt, wann Exceptions sinnvoll wären: wenn ein Fehler
+viele Ebenen weit nach oben muss und jede Ebene nur durchreichen würde.
+
+**„Dann sind ja alle Konstruktoren nutzlos, die scheitern können.“** Nein:
+Erst versuchen, das Scheitern mit Typen zu verhindern (04). Was übrig
+bleibt, geht über eine Fabrikfunktion (d). Das sind weniger Fälle, als man
+denkt.
+
+**„`std::optional` gibt es bei uns nicht.“** Dann das leere Handle aus 03.
+Die Invariante ist schwächer, aber der Aufräumcode verschwindet trotzdem.
+
+**`-fno-exceptions` und die Standardbibliothek:** Teilnehmer, die ohne
+Exceptions bauen und `std::vector` benutzen dürfen, wissen oft nicht, dass
+`at()`, `push_back` bei vollem Speicher und `optional::value()` dann das
+Programm beenden. Das ist kein Grund gegen die Bibliothek, aber ein Grund,
+vorher zu prüfen.
+
+**Ältere Toolchains:** `enum class`, `= delete`, `std::exchange` (C++14),
+`std::array` sind ab C++11/14 da. `std::optional` und `[[nodiscard]]` sind
+C++17, `std::expected` C++23. Unter C++14 gibt es für `[[nodiscard]]`
+`__attribute__((warn_unused_result))` bei GCC und `_Check_return_` (SAL)
+bei MSVC (letzteres wirkt nur mit `/analyze`, nicht geprüft).
