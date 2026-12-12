@@ -38,10 +38,14 @@ Drei Verschiebungen gehören dazu:
   und belegt es vollständig. Der Aufrufer kann es `const` machen.
 - **Daten statt Adressen in Objekten.** Ein Objekt, das sich nur eine Adresse
   merkt, teilt seine Daten mit jemandem, den es nicht kennt.
-- **Kopien zählen statt vermuten.** Rückgabe per Wert kostet in den meisten
-  Fällen gar keine Kopie (C++17 garantiert es für einen Teil der Fälle). Wo
-  wirklich kopiert wird, ist es bei kleinen Objekten billiger als die
-  Indirektion, die man sich sonst einhandelt.
+- **Kopien zählen statt vermuten.** Bei der Rückgabe per Wert wird das
+  Ergebnis meist direkt im Speicher des Aufrufers angelegt, ohne Kopie. Für
+  `return T{...};` garantiert das C++17, für `return t;` darf der Compiler
+  es tun, muss aber nicht. Wird doch kopiert, sind es bei kleinen Objekten
+  ein paar Bytes. Ein Out-Parameter ist dafür nicht gratis: Das Objekt muss
+  beim Aufrufer im Speicher liegen, und weil der Compiler nicht weiß, ob der
+  Zeiger auf die Eingabe zeigt, muss er jeden Schreibzugriff sofort
+  ausführen. Rückgabe per Wert ist deshalb praktisch nie teurer.
 
 ## Beispiele
 
