@@ -111,13 +111,23 @@ Lesen und stellst dann auf Rückgabe per Wert um.
 
 ## Stolpersteine
 
-**Rückgabe per Wert ist nicht automatisch kopierfrei.** Seit C++17 ist die
-Kopie garantiert weg, wenn ein unbenanntes Objekt zurückgegeben wird
-(`return Stats{...};`). Bei einem benannten lokalen Objekt (`return s;`)
-darf der Compiler die Kopie weglassen (NRVO), muss aber nicht. GCC und MSVC
-tun es bei eingeschalteter Optimierung in einfachen Fällen. Wird es nicht
-weggelassen, wird seit C++11 verschoben statt kopiert, wenn der Typ das
-kann. Das ist Baustein 03.
+**Rückgabe per Wert ist nicht automatisch kopierfrei.** Zwei Fälle sind zu
+unterscheiden, und für beide gibt es eingeführte Namen:
+
+- **RVO** (Return Value Optimization): Zurückgegeben wird ein unbenanntes
+  Objekt, `return Stats{...};`. Seit C++17 ist das keine Optimierung mehr,
+  sondern vorgeschrieben (garantierte copy elision). Das Objekt wird direkt
+  im Speicher des Aufrufers angelegt, ein Zwischenobjekt gibt es nicht.
+- **NRVO** (Named Return Value Optimization): Zurückgegeben wird ein
+  benanntes lokales Objekt, `Stats s; ...; return s;`. Der Compiler darf `s`
+  von vornherein im Speicher des Aufrufers anlegen, dann entfällt die Kopie
+  beim `return`. Erlaubt ist das seit C++98, garantiert bis heute nicht. GCC
+  und MSVC tun es bei eingeschalteter Optimierung in einfachen Fällen. Es
+  scheitert typischerweise, wenn verschiedene Pfade verschiedene Objekte
+  zurückgeben (`if (x) return a; return b;`).
+
+Wird nicht weggelassen, wird seit C++11 verschoben statt kopiert, wenn der
+Typ das kann. Das ist Baustein 03.
 
 **Große Werte brauchen Stack.** Ein Ergebnis von 4 KB per Wert liegt auf dem
 Stack des Aufrufers. Mit kleinen Task-Stacks auf einem Controller ist das
