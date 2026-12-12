@@ -405,6 +405,33 @@ Ausführlich, mit Werkzeugtabelle, Stolpersteinen und Diskussionspunkten: [`exam
 
 ## 09 concurrency-overview
 
+### Worum es geht
+
+C++98 kannte keine Threads. Nebenläufigkeit lief über pthread, Win32 oder ein RTOS, mit `lock` und `unlock` von Hand und einem Kommentar, welche Sperre welche Daten schützt. Seit C++11 gibt es `std::thread`, `std::mutex`, `std::lock_guard` und ein Speichermodell. Der Baustein ist bewusst ein Überblick mit drei Gedanken: Eine Sperre ist eine Ressource (`lock_guard` ist RAII). Ein data race ist undefined behavior, und `volatile` hilft nicht. Ein Thread ist eine Ressource, wer ihn startet, besitzt ihn. `async` und `condition_variable` stehen im Anhang (A3, A4).
+
+### Beispiele
+
+| Beispiel | Zeigt |
+|---|---|
+| [`a-lock-guard`](examples/09-concurrency-overview/a-lock-guard/) | Fehlerpfad vor dem `unlock`: Sperre bleibt belegt; dagegen Protokoll als Klasse mit `lock_guard` |
+| [`b-data-race`](examples/09-concurrency-overview/b-data-race/) | Zwei Threads, ein `volatile`-Zähler: Messwerte gehen verloren; dagegen getrennte Zähler |
+| [`c-thread-owner`](examples/09-concurrency-overview/c-thread-owner/) | Fehlerpfad ohne `join`: Thread bleibt liegen; dagegen `JoiningThread` (C++20: `std::jthread`) |
+| [`d-thread-join`](examples/09-concurrency-overview/d-thread-join/) | Aus Java: `main` endet vor den Threads, in C++ `std::terminate` |
+| [`e-visibility`](examples/09-concurrency-overview/e-visibility/) | Aus Java: Warteschleife ohne `volatile`/`atomic` läuft, hängt oder verschwindet je nach `-O` |
+| [`f-bank-lock`](examples/09-concurrency-overview/f-bank-lock/) | Aus Java: Überweisungen ohne Sperre verlieren Geld; `synchronized` wird `lock_guard` |
+
+Die `before`-Fassungen von a bis c benutzen eine simulierte Betriebssystem-API im C-Stil (`os_api.hpp`). d bis f sind 1:1 aus einem Java-Kurs übertragen.
+
+**Frage an dich:** Welche Daten in eurem Code werden von mehr als einem Thread oder Interrupt angefasst, und wo steht, welche Sperre sie schützt?
+
+### Übung
+
+Pfad: [`exercises/09-concurrency-overview`](exercises/09-concurrency-overview/), Aufgabenstellung in [`task.md`](exercises/09-concurrency-overview/task.md).
+
+Eine Messwerterfassung mit zwei Kanälen zählt falsch, verliert Ereignisse und lässt einen Thread liegen. Du stellst sie auf `std::thread`, `std::mutex` und `lock_guard` um.
+
+Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/09-concurrency-overview/README.md`](examples/09-concurrency-overview/README.md).
+
 ## 10 cpp17-delta
 
 ## Anhang
