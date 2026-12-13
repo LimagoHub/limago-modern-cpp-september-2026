@@ -131,8 +131,9 @@ ein `std::thread` zerstört wird, der noch nicht eingesammelt ist?
 
 Pfad: [`d-thread-join/before`](d-thread-join/before/main.cpp), [`d-thread-join/after`](d-thread-join/after/main.cpp)
 
-Drei Threads fragen je einen Port ab. `main` wartet auf den zweiten,
-startet den dritten und endet. Am Ende von `main` werden die
+Hund, Katze und Maus melden sich je zehnmal, jeder in seinem eigenen
+Thread (`wau`, `miau`, `piep`). `main` wartet auf die Katze, lässt dann die
+Maus los und endet. Am Ende von `main` werden die
 `std::thread`-Objekte zerstört, zwei davon laufen noch:
 
 ```text
@@ -146,24 +147,26 @@ called“. In `after` werden alle drei eingesammelt.
 
 Pfad: [`e-visibility/before`](e-visibility/before/main.cpp), [`e-visibility/after`](e-visibility/after/main.cpp)
 
-Ein Hintergrund-Thread lädt einen Akku um eine Stufe, `main` wartet aktiv
-darauf. `level_` ist ein einfaches `int`, das beide Threads ohne
+Ein Schwein wird gefüttert. Das Füttern läuft in einem Hintergrund-Thread
+und dauert bis zu fünf Sekunden, danach wiegt das Schwein ein Kilo mehr.
+`main` wartet aktiv darauf. `gewicht_` ist ein einfaches `int`, das beide Threads ohne
 Synchronisation benutzen, also ein data race. Mit GCC 13.3 unter Linux:
 
 ```text
--O0: Battery{name='Pufferakku', level=11}     laeuft durch
--O1:                                          haengt in der Schleife
--O2: Battery{name='Pufferakku', level=10}     Schleife gestrichen
+-O0: Schwein{name='Miss Piggy', gewicht=11}     laeuft durch
+-O1:                                             haengt in der Schleife
+-O2: Schwein{name='Miss Piggy', gewicht=10}     Schleife gestrichen
 ```
 
-Bei `-O2` ist die Warteschleife nicht mehr im Programm. Der Compiler darf
-annehmen, dass kein anderer Thread `level_` ändert, dann ist die Schleife
+Bei `-O2` ist die Warteschleife nicht mehr im Programm: Das Schwein wird
+gefüttert, aber nicht schwerer. Der Compiler darf
+annehmen, dass kein anderer Thread `gewicht_` ändert, dann ist die Schleife
 eine Endlosschleife ohne Wirkung, und die darf er nach dem Standard
 streichen.
 
-In `after` ist `level_` ein `std::atomic<int>` (C++11). `volatile` wäre
-die falsche Antwort (siehe Stolpersteine). Außerdem gehört der Lade-Thread
-dem Akku, statt mit `detach` verloren zu gehen.
+In `after` ist `gewicht_` ein `std::atomic<int>` (C++11). `volatile` wäre
+die falsche Antwort (siehe Stolpersteine). Außerdem gehört der
+Fütterungs-Thread dem Schwein, statt mit `detach` verloren zu gehen.
 
 ### f-bank-lock: Das Geld, das verschwindet
 

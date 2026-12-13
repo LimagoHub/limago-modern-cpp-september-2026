@@ -124,6 +124,11 @@ Was zu besprechen ist:
 
 ## Beispiele d bis f
 
+d und e sind bewusst Tierbeispiele, zur Auflockerung und wegen der Pointe
+(das gefütterte Schwein, das bei `-O2` nicht zunimmt). Sonst verwenden die
+Unterlagen keine Tierbeispiele; diese beiden sind die abgesprochene
+Ausnahme.
+
 **d-thread-join.** Ein C++-Programm wartet am Ende von `main` auf keinen
 Thread. Mit GCC kommt „terminate called without an active exception“, mit MSVC im Debug-Build der Dialog „abort() has been
 called“. Ausgaben vor dem Abbruch können fehlen, wenn `stdout` gepuffert
@@ -135,7 +140,7 @@ ist (in der CLion-Konsole nicht der Fall, umgeleitet in eine Datei schon).
 ohne Schleife dazwischen. Das im Compiler Explorer zu zeigen, lohnt sich.
 
 Warum darf der Compiler die Schleife streichen? Zwei Regeln greifen
-zusammen: Ohne Synchronisation darf er annehmen, dass `level_` sich in der
+zusammen: Ohne Synchronisation darf er annehmen, dass `gewicht_` sich in der
 Schleife nicht ändert (sonst wäre es ein data race). Und eine Schleife ohne
 Ein- und Ausgabe, ohne `volatile`- und ohne atomare Zugriffe darf er als
 endend annehmen (Fortschrittsgarantie, [intro.progress], seit C++11).
@@ -143,7 +148,7 @@ Eine endlose Schleife, die als endend gilt, kann weg.
 
 Mit `volatile int` statt `int` läuft `before` in allen Stufen durch. Das
 ist die Falle: Es sieht richtig aus, ist aber weiterhin ein data race, und
-`level_ = level_ + 1` aus zwei Threads verlöre Stufen wie in b.
+`gewicht_ = gewicht_ + 1` aus zwei Threads verlöre Kilos wie in b.
 
 **f-bank-lock.** Die erwartete Ausgabe von `before` ist immer 160: Die
 Überweisung 2 nach 0 schreibt nach 100 ms auf Konto 1, die Überweisung 0

@@ -8,27 +8,27 @@
 #include <thread>
 #include <utility>
 
-class Poller {
+class Animal {
 public:
-    explicit Poller(std::string port) : port_{std::move(port)} {}
+    explicit Animal(std::string sound) : sound_{std::move(sound)} {}
     void operator()() const {
         std::mt19937 rng{std::random_device{}()};
-        std::uniform_int_distribution<int> pause_ms{0, 100};
-        for (int i = 0; i < 5; ++i) {
-            std::printf("%s: Statusabfrage %d\n", port_.c_str(), i);
+        std::uniform_int_distribution<int> pause_ms{0, 1000};
+        for (int i = 0; i < 10; ++i) {
+            std::printf("%s\n", sound_.c_str());
             std::this_thread::sleep_for(std::chrono::milliseconds{pause_ms(rng)});
         }
     }
 private:
-    std::string port_;
+    std::string sound_;
 };
 
 int main() {
-    std::thread t1{Poller{"COM1"}};
-    std::thread t2{Poller{"COM2"}};
-    t2.join();
-    std::thread t3{Poller{"COM3"}};
-    t1.join();
-    t3.join();
-    std::printf("main: fertig\n");
+    std::thread hund{Animal{"wau"}};
+    std::thread katze{Animal{"miau"}};
+    katze.join();
+    std::thread maus{Animal{"piep"}};
+    hund.join();
+    maus.join();
+    std::printf("alle Tiere fertig\n");
 }

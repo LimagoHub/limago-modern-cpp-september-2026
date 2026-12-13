@@ -1,7 +1,7 @@
-// after: level_ ist ein std::atomic<int> (C++11). volatile waere die
+// after: gewicht_ ist ein std::atomic<int> (C++11). volatile waere die
 // falsche Antwort: Es ist fuer Hardware-Register gedacht und synchronisiert
-// nichts. Ausserdem gehoert der Lade-Thread dem Akku und
-// wird im Destruktor eingesammelt, statt per detach verloren zu gehen.
+// nichts. Ausserdem gehoert der Fuetterungs-Thread dem Schwein und wird im
+// Destruktor eingesammelt, statt per detach verloren zu gehen.
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -10,38 +10,38 @@
 #include <thread>
 #include <utility>
 
-class Battery {
+class Schwein {
 public:
-    explicit Battery(std::string name) : name_{std::move(name)} {}
-    ~Battery() { if (charger_.joinable()) charger_.join(); }
-    Battery(const Battery&) = delete;
-    Battery& operator=(const Battery&) = delete;
+    explicit Schwein(std::string name) : name_{std::move(name)} {}
+    ~Schwein() { if (fuetterung_.joinable()) fuetterung_.join(); }
+    Schwein(const Schwein&) = delete;
+    Schwein& operator=(const Schwein&) = delete;
 
-    int level() const { return level_.load(); }
-    void charge() {
-        if (charger_.joinable()) charger_.join();        // vorigen Ladevorgang abwarten
-        charger_ = std::thread{[this] { charge_impl(); }};
+    int gewicht() const { return gewicht_.load(); }
+    void fuettern() {
+        if (fuetterung_.joinable()) fuetterung_.join();  // vorige Fuetterung abwarten
+        fuetterung_ = std::thread{[this] { fuettern_impl(); }};
     }
     void print() const {
-        std::printf("Battery{name='%s', level=%d}\n", name_.c_str(), level_.load());
+        std::printf("Schwein{name='%s', gewicht=%d}\n", name_.c_str(), gewicht_.load());
     }
 private:
-    void charge_impl() {
+    void fuettern_impl() {
         std::mt19937 rng{std::random_device{}()};
-        std::uniform_int_distribution<int> delay_ms{0, 2000};
-        std::this_thread::sleep_for(std::chrono::milliseconds{delay_ms(rng)});
-        ++level_;                                        // atomar: Lesen und Schreiben in einem
+        std::uniform_int_distribution<int> dauer_ms{0, 5000};
+        std::this_thread::sleep_for(std::chrono::milliseconds{dauer_ms(rng)});
+        ++gewicht_;                                      // atomar: Lesen und Schreiben in einem
     }
     std::string name_;
-    std::atomic<int> level_{10};
-    std::thread charger_;                                // zuletzt: wird zuerst zerstoert
+    std::atomic<int> gewicht_{10};
+    std::thread fuetterung_;                             // zuletzt: wird zuerst zerstoert
 };
 
 int main() {
-    Battery battery{"Pufferakku"};
-    battery.print();
-    battery.charge();
-    battery.print();
-    while (battery.level() < 11) {}      // aktives Warten; besser: condition_variable (A4)
-    battery.print();
+    Schwein schwein{"Miss Piggy"};
+    schwein.print();
+    schwein.fuettern();
+    schwein.print();
+    while (schwein.gewicht() < 11) {}    // aktives Warten; besser: condition_variable (A4)
+    schwein.print();
 }
