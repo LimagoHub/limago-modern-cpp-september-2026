@@ -139,6 +139,13 @@ ist (in der CLion-Konsole nicht der Fall, umgeleitet in eine Datei schon).
 `-O2` stehen im Code von `main` drei Aufrufe von `print` hintereinander,
 ohne Schleife dazwischen. Das im Compiler Explorer zu zeigen, lohnt sich.
 
+`after-cv` nur zeigen, wenn die Frage nach dem aktiven Warten kommt, oder
+als Brücke zu A4. Messung mit GCC 13.3: 1,8 s Wartezeit, praktisch null
+CPU-Zeit; `after` lastet in derselben Zeit einen Kern voll aus (im
+Task-Manager sichtbar). ThreadSanitizer meldet bei `after-cv` nichts.
+`mutable` an Mutex und condition_variable ist der legitime Fall aus 04:
+`gewicht()` und `warte_auf_gewicht()` sind `const`, müssen aber sperren.
+
 Warum darf der Compiler die Schleife streichen? Zwei Regeln greifen
 zusammen: Ohne Synchronisation darf er annehmen, dass `gewicht_` sich in der
 Schleife nicht ändert (sonst wäre es ein data race). Und eine Schleife ohne
