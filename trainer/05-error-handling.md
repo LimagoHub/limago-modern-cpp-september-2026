@@ -163,6 +163,18 @@ Was zu besprechen ist:
   großen Strukturen ist das echter Ballast. Dann arbeitet man an einem
   zweiten, vorab angelegten Puffer und tauscht am Ende Zeiger oder Index,
   beides `noexcept`, und Platz für zwei Zustände braucht man ohnehin.
+- In `after` sind es sogar zwei Kopien: `GainTable next = t;` und beim
+  Festschreiben `t = next;`. Kommt die Frage nach großen Tabellen, gibt
+  es drei Antworten. Prüfen vor Schreiben (`after-two-phase`), wenn nur die
+  Prüfung scheitern kann. `t = std::move(next);` oder `swap`, wenn die
+  Daten auf dem Heap liegen; das macht das Festschreiben billig, die erste
+  Kopie bleibt, und bei `std::array` oder C-Feldern bringt es nichts. Oder
+  ein Änderungsprotokoll: direkt schreiben, alte Werte merken und im
+  Fehlerfall zurückschreiben. Das ist billig bei wenigen Änderungen an
+  großen Tabellen, aber selbst fehleranfällig, denn das Zurückschreiben
+  darf nicht scheitern.
+- Kernaussage: Die Kopie ist nicht die starke Garantie, sondern nur der
+  einfachste Weg dorthin.
 - Ehrlich bleiben: Die Summenregel in `after-swap` ließe sich auch ohne
   Kopie prüfen, indem man in Phase 1 die Endsumme ausrechnet. Bei einer
   Summe ist das leicht. Bei Regeln, die die fertige Tabelle als Ganzes
