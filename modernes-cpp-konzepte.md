@@ -1043,6 +1043,39 @@ benannten Objekt einen Ausdruck, der an `T&&` bindet. Ob dann verschoben
 wird, entscheidet die Klasse: Hat sie einen Move-Konstruktor, wird er
 gewählt, sonst der Kopierkonstruktor.
 
+**Wertkategorien: lvalue, xvalue, prvalue (C++11).** Jeder Ausdruck hat
+neben seinem Typ eine Wertkategorie. Sie beantwortet zwei Fragen: Bezeichnet
+der Ausdruck ein Objekt mit Identität, also eines, das man an seiner Adresse
+wiederfindet? Und darf man ihm die Ressourcen wegnehmen?
+
+| Kategorie | Identität | darf verschoben werden | Beispiele |
+|---|---|---|---|
+| lvalue | ja | nein | `dev`, `*p`, `buf[i]`, Aufruf einer Funktion mit Rückgabe `T&` |
+| xvalue | ja | ja | `std::move(dev)`, Aufruf einer Funktion mit Rückgabe `T&&` |
+| prvalue | nein | ja | `42`, `DeviceHandle{}`, Aufruf einer Funktion mit Rückgabe `T` |
+
+Oberbegriffe: *glvalue* heißt „hat Identität“ (lvalue oder xvalue),
+*rvalue* heißt „darf verschoben werden“ (xvalue oder prvalue). Der xvalue
+(„eXpiring value“) liegt in beiden: ein existierendes Objekt, das danach
+niemand mehr braucht. Genau das erzeugt `std::move`. Aus dem lvalue `dev`
+wird der xvalue `std::move(dev)`, und weil `T&&` an rvalues bindet, wählt
+die Überladungsauflösung den Move-Konstruktor. Das Objekt selbst bleibt,
+wo es ist, und lebt weiter.
+
+Weitere xvalues, die einem im Alltag begegnen:
+
+- Memberzugriff auf ein rvalue-Objekt: `std::move(frame).payload`, auch
+  `make_frame().payload` (für nicht statische Datenmember, die keine
+  Referenzen sind; so seit C++17, als Defect Report CWG 616 auch für
+  ältere Standards).
+- Indexzugriff auf ein Array, das selbst ein rvalue ist.
+- Ab C++17 *temporary materialization*: Ein prvalue ist zunächst nur eine
+  Vorschrift, wie ein Objekt zu initialisieren ist. Erst wenn ein Objekt
+  gebraucht wird, etwa beim Binden an eine Referenz oder bei
+  `DeviceHandle{}.is_open()`, entsteht ein temporäres Objekt, und der
+  Ausdruck wird zum xvalue. Deshalb gibt es bei
+  `DeviceHandle h = DeviceHandle{};` seit C++17 weder Kopie noch Move.
+
 **Die beiden Move-Operationen.** Für ein Handle um einen `int`-Deskriptor:
 
 ```cpp
@@ -1105,6 +1138,39 @@ Ausnahmen: Ein verlassener `std::unique_ptr` oder `std::shared_ptr` ist
 garantiert leer. Bei eigenen Typen legt der Autor den Zustand fest, und für
 Ressourcen-Handles sollte es „leer“ sein.
 
+**Was einen Namen hat, ist ein lvalue.** Ein Parameter vom Typ
+`DeviceHandle&&` ist im Rumpf ein lvalue, obwohl sein Typ eine
+rvalue-Referenz ist. Der Typ sagt, woran der Parameter gebunden werden
+konnte, die Kategorie sagt, wie man den Namen benutzen darf. Wer weiter
+verschieben will, schreibt im Rumpf wieder `std::move`:
+
+```cpp
+auto attach(DeviceHandle&& h) -> void {
+    handles_.push_back(h);              // kompiliert nicht: h ist ein lvalue
+    handles_.push_back(std::move(h));   // xvalue: Move
+}
+```
+
+In einem Template mit forwarding reference tritt `std::forward<T>(h)` an
+die Stelle von `std::move` (siehe Anhang zu `std::forward` im Skript).
+
+**Die Kategorie lässt sich sichtbar machen.** `decltype` auf einen
+geklammerten Ausdruck (C++11) liefert für einen lvalue `T&`, für einen
+xvalue `T&&` und für einen prvalue `T`. Im Seminar zeigt das ein
+`static_assert`, ohne dass ein Programm laufen muss:
+
+```cpp
+DeviceHandle dev;
+static_assert(std::is_same<decltype((dev)), DeviceHandle&>::value, "lvalue");
+static_assert(std::is_same<decltype((std::move(dev))), DeviceHandle&&>::value, "xvalue");
+static_assert(std::is_same<decltype((DeviceHandle{})), DeviceHandle>::value, "prvalue");
+```
+
+Die doppelten Klammern sind nötig. `decltype(dev)` ohne sie liefert den
+deklarierten Typ der Variablen, nicht die Kategorie des Ausdrucks.
+`std::is_same` steht in `<type_traits>`, die Kurzform `std::is_same_v`
+gibt es ab C++17.
+
 **`noexcept` entscheidet, ob Container verschieben.** `std::vector` muss
 beim Wachsen die Elemente umziehen und dabei zusagen, bei einer Exception
 den alten Zustand zu behalten. Das kann es nur, wenn der Move nicht wirft.
@@ -1145,6 +1211,9 @@ MSVC.
 Weglassung der Kopie und erzwingt einen Move. GCC warnt mit
 `-Wpessimizing-move` (in `-Wall`) und, wo das `std::move` nur überflüssig
 ist, mit `-Wredundant-move` (in `-Wextra`).
+Der Grund: Weggelassen werden darf die Kopie nur, wenn `return` den
+Namen eines lokalen Objekts zurückgibt (NRVO). `std::move(x)` ist kein
+Name mehr, sondern ein xvalue.
 
 **Ein selbst geschriebener Destruktor schaltet Move ab.** Wer den
 Destruktor oder eine Kopieroperation deklariert, bekommt keine impliziten
