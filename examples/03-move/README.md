@@ -37,6 +37,20 @@ Drei Dinge gehören dazu:
   sobald der Typ kopierbar ist, weil es nur so seine Zusage einhalten kann,
   bei einer Exception den alten Zustand zu behalten.
 
+Für einen eigenen Ressourcentyp (oder einen `unique_ptr`) heißt das: Es gibt genau zwei Zustände, und der Destruktor muss beide vertragen.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Besitzt: Konstruktor erwirbt die Ressource
+    [*] --> Leer: Default-Konstruktor
+    Besitzt --> Leer: als Quelle eines Move
+    Leer --> Besitzt: als Ziel eines Move
+    Besitzt --> [*]: Destruktor gibt frei
+    Leer --> [*]: Destruktor tut nichts
+```
+
+„Leer“ ist bei einem eigenen Handle ein definierter Zustand, den du selbst festlegst (zum Beispiel Deskriptor `-1`, Zeiger `nullptr`). Bei Typen der Standardbibliothek wie `std::string` ist der Zustand nach dem Move nur „gültig, aber unbestimmt“. Ausnahme sind die smart pointer: ein `unique_ptr` oder `shared_ptr` ist nach dem Move garantiert leer. Eine Move-Zuweisung an ein Objekt, das schon besitzt, muss die alte Ressource zuerst freigeben. Genau das vergisst `b-sample-buffer/before`.
+
 ## Beispiele
 
 Jedes Beispiel ist ein eigenständiges Teilprojekt.
@@ -57,6 +71,20 @@ const Probe c = b;                 Kopien=1 Moves=0
 Probe d = std::move(c);  // const! Kopien=1 Moves=0
   int: n=7 m=7
 ```
+
+Wo `std::move(a)` in den Wertkategorien (C++11) landet:
+
+```mermaid
+flowchart TD
+    E["Ausdruck"] --> GL["glvalue<br/>hat Identität"]
+    E --> RV["rvalue<br/>darf verschoben werden"]
+    GL --> LV["lvalue<br/>a, *p, buf[i]"]
+    GL --> XV["xvalue<br/>std::move(a)"]
+    RV --> XV
+    RV --> PV["prvalue<br/>Probe{}, 42, make_probe()"]
+```
+
+`std::move(a)` macht aus dem lvalue `a` ein xvalue: Das Objekt hat weiter eine Identität, darf aber verschoben werden. Ein Move-Konstruktor (`Probe&&`) bindet an rvalues, also an xvalues und prvalues. Ein `const Probe`-xvalue bindet aber nicht an `Probe&&`, nur an `const Probe&`, und damit an den Kopierkonstruktor. Seit C++17 wird aus einem prvalue, der ein Objekt initialisiert, kein temporäres Objekt mehr erzeugt (garantierte copy elision). Für `Probe b = Probe{};` gibt es dann weder Kopie noch Move.
 
 Frage im Seminar: Warum wird bei `std::move(c)` kopiert, und warum meldet
 der Compiler nichts?
