@@ -8,15 +8,15 @@ namespace flash {
 
 struct Record { int id; int value; };
 
-inline int& locks()     { static int n = 0; return n; }
-inline int& open_tx()   { static int n = 0; return n; }
-inline int& committed() { static int n = 0; return n; }
+inline auto locks() -> int&     { static int n = 0; return n; }
+inline auto open_tx() -> int&   { static int n = 0; return n; }
+inline auto committed() -> int& { static int n = 0; return n; }
 
-inline void bus_lock()   { ++locks(); }
-inline void bus_unlock() { --locks(); }
+inline auto bus_lock() -> void   { ++locks(); }
+inline auto bus_unlock() -> void { --locks(); }
 
 // Slot 2 ist belegt.
-inline int begin(int slot) {
+inline auto begin(int slot) -> int {
     if (slot == 2) return -1;
     ++open_tx();
     std::printf("  begin(slot %d)\n", slot);
@@ -24,12 +24,12 @@ inline int begin(int slot) {
 }
 
 // Negative Werte kann der Flash nicht speichern.
-inline int write(int, const Record& r) { return r.value < 0 ? -1 : 0; }
+inline auto write(int, const Record& r) -> int { return r.value < 0 ? -1 : 0; }
 
-inline void commit(int h) { --open_tx(); ++committed(); std::printf("  commit(%d)\n", h); }
-inline void abort(int h)  { --open_tx(); std::printf("  abort(%d)\n", h); }
+inline auto commit(int h) -> void { --open_tx(); ++committed(); std::printf("  commit(%d)\n", h); }
+inline auto abort(int h) -> void  { --open_tx(); std::printf("  abort(%d)\n", h); }
 
-inline void report() {
+inline auto report() -> void {
     std::printf("Sperren gehalten: %d, offene Schreibvorgaenge: %d, festgeschrieben: %d\n",
                 locks(), open_tx(), committed());
 }

@@ -9,7 +9,7 @@ public:
     BusLock() { flash::bus_lock(); }
     ~BusLock() { flash::bus_unlock(); }
     BusLock(const BusLock&) = delete;
-    BusLock& operator=(const BusLock&) = delete;
+    auto operator=(const BusLock&) -> BusLock& = delete;
 };
 
 class FlashTransaction {
@@ -17,11 +17,11 @@ public:
     explicit FlashTransaction(int slot) : h_{flash::begin(slot)} {}
     ~FlashTransaction() { if (h_ >= 0) flash::abort(h_); }
     FlashTransaction(const FlashTransaction&) = delete;
-    FlashTransaction& operator=(const FlashTransaction&) = delete;
+    auto operator=(const FlashTransaction&) -> FlashTransaction& = delete;
 
-    bool valid() const { return h_ >= 0; }
-    bool write(const flash::Record& r) { return flash::write(h_, r) >= 0; }
-    void commit() { flash::commit(std::exchange(h_, -1)); }   // danach bricht der Destruktor nichts mehr ab
+    auto valid() const -> bool { return h_ >= 0; }
+    auto write(const flash::Record& r) -> bool { return flash::write(h_, r) >= 0; }
+    auto commit() -> void { flash::commit(std::exchange(h_, -1)); }   // danach bricht der Destruktor nichts mehr ab
 
 private:
     int h_;
@@ -29,7 +29,7 @@ private:
 
 enum class SaveError { none, slot_busy, invalid_record };
 
-SaveError save_records(int slot, const flash::Record* r, int n) {
+auto save_records(int slot, const flash::Record* r, int n) -> SaveError {
     BusLock lock;                       // zuerst angelegt, zuletzt freigegeben
     FlashTransaction tx{slot};
     if (!tx.valid()) return SaveError::slot_busy;
@@ -41,7 +41,7 @@ SaveError save_records(int slot, const flash::Record* r, int n) {
     return SaveError::none;
 }
 
-int main() {
+auto main() -> int {
     const flash::Record good[] = {{1, 10}, {2, 20}, {3, 30}};
     const flash::Record bad[]  = {{1, 10}, {2, -5}, {3, 30}};
 

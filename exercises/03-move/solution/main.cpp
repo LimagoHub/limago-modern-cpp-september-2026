@@ -11,12 +11,12 @@ public:
     ~DeviceHandle() { reset(); }
 
     DeviceHandle(const DeviceHandle&) = delete;             // C++11
-    DeviceHandle& operator=(const DeviceHandle&) = delete;
+    auto operator=(const DeviceHandle&) -> DeviceHandle& = delete;
 
     DeviceHandle(DeviceHandle&& o) noexcept                 // C++11
         : fd_{std::exchange(o.fd_, -1)} {}                  // std::exchange: C++14
 
-    DeviceHandle& operator=(DeviceHandle&& o) noexcept {
+    auto operator=(DeviceHandle&& o) noexcept -> DeviceHandle& {
         if (this != &o) {
             reset();                                        // eigenen Deskriptor zuerst schliessen
             fd_ = std::exchange(o.fd_, -1);
@@ -24,10 +24,10 @@ public:
         return *this;
     }
 
-    int fd() const { return fd_; }
-    bool valid() const { return fd_ >= 0; }
+    auto fd() const -> int { return fd_; }
+    auto valid() const -> bool { return fd_ >= 0; }
 
-    void reset() {
+    auto reset() -> void {
         if (fd_ >= 0) dev::close(std::exchange(fd_, -1));
     }
 
@@ -41,7 +41,7 @@ static_assert(std::is_nothrow_move_assignable<DeviceHandle>::value, "Move-Zuweis
 
 // Liefert ein leeres Handle, wenn das Geraet nicht antwortet. Kein Leck:
 // h schliesst seinen Deskriptor im Destruktor.
-DeviceHandle open_checked(const char* name) {
+auto open_checked(const char* name) -> DeviceHandle {
     DeviceHandle h{name};
     if (!dev::ping(h.fd(), name)) {
         std::printf("  %s antwortet nicht\n", name);
@@ -53,14 +53,14 @@ DeviceHandle open_checked(const char* name) {
 // Der Bus besitzt seine Geraete. Die Signatur sagt es: attach nimmt per Wert.
 class Bus {
 public:
-    void attach(DeviceHandle h) { devices_.push_back(std::move(h)); }
-    std::size_t size() const { return devices_.size(); }
+    auto attach(DeviceHandle h) -> void { devices_.push_back(std::move(h)); }
+    auto size() const -> std::size_t { return devices_.size(); }
 
 private:
     std::vector<DeviceHandle> devices_;   // Rule of Zero: nichts selbst schreiben
 };
 
-int main() {
+auto main() -> int {
     {
         Bus bus;
         const char* names[] = {"adc0", "xdac0", "adc1"};

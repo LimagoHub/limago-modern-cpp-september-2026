@@ -19,23 +19,23 @@ public:
     }
 
     // 0..100, sonst abgelehnt und unveraendert.
-    bool set_duty_percent(int percent) {
+    auto set_duty_percent(int percent) -> bool {
         if (percent < 0 || percent > 100) return false;
         percent_ = percent;
         return true;
     }
 
     // Der Tastgrad bleibt, die Pulsdauer folgt der Periode.
-    bool set_period(microseconds period) {
+    auto set_period(microseconds period) -> bool {
         if (period <= microseconds::zero()) return false;
         period_ = period;
         return true;
     }
 
-    PwmChannel channel() const { return channel_; }
-    microseconds period() const { return period_; }
-    microseconds pulse() const { return period_ * percent_ / 100; }
-    int duty_percent() const { return percent_; }
+    auto channel() const -> PwmChannel { return channel_; }
+    auto period() const -> microseconds { return period_; }
+    auto pulse() const -> microseconds { return period_ * percent_ / 100; }
+    auto duty_percent() const -> int { return percent_; }
 
 private:
     PwmChannel channel_;
@@ -43,7 +43,7 @@ private:
     int percent_;
 };
 
-void report(const PwmOutput& p) {
+auto report(const PwmOutput& p) -> void {
     std::printf("  Kanal %d: Periode %lld us, Puls %lld us, Tastgrad %d %%\n",
                 static_cast<int>(p.channel()),
                 static_cast<long long>(p.period().count()),
@@ -51,7 +51,7 @@ void report(const PwmOutput& p) {
                 p.duty_percent());
 }
 
-int main() {
+auto main() -> int {
     using namespace std::chrono_literals;   // C++14
 
     PwmOutput fan{PwmChannel::ch2, 1000us};

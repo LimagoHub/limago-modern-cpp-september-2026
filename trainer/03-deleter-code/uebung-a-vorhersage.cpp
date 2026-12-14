@@ -1,5 +1,5 @@
 #include "pool.hpp"
-int main() {
+auto main() -> int {
     BufferPool x{"X"}, y{"Y"};
     PoolBuffer a = acquire(x);
     PoolBuffer b = acquire(y);

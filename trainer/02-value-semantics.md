@@ -145,18 +145,18 @@ belegt sein“.
 Code: [`exercises/02-value-semantics/solution/main.cpp`](../exercises/02-value-semantics/solution/main.cpp).
 
 ```cpp
-Range scale_range(const Range& in, int factor) {
+auto scale_range(const Range& in, int factor) -> Range {
     Range out{};
     out.lo = in.lo * factor;
     out.hi = out.lo + (in.hi - in.lo) * factor;   // unveraendert
     return out;
 }
 
-Channel make_channel(int id, int gain) {
+auto make_channel(int id, int gain) -> Channel {
     return Channel{id, gain, gain != 1 ? 100 / gain : 0, Range{-1000, 1000}};
 }
 
-Channel with_scaled_range(Channel c) {
+auto with_scaled_range(Channel c) -> Channel {
     c.range = scale_range(c.range, c.gain);
     return c;
 }

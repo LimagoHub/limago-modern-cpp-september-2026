@@ -141,6 +141,15 @@ Regeln:
   Seminar über Invarianten und Typen vermittelt, nicht über Hierarchien.
 - Zu jedem Beispiel gehört die Frage, die es im Seminar auslösen soll.
   Die kommt in die README des Bausteins.
+- Funktionen stehen im `after/`-, `demo/`-, `solution/`- und `trainer/`-Code
+  mit nachgestelltem Rückgabetyp (trailing return type, C++11):
+  `auto main() -> int`, `auto read_block(int addr) -> ReadResult`,
+  `auto operator=(const Device&) -> Device& = delete;`. Das gilt für freie
+  Funktionen, Memberfunktionen und Operatoren, auch in den Codeblöcken von
+  README, Konzeptheft und `trainer/`. Ausgenommen sind Konstruktoren,
+  Destruktoren und Konvertierungsoperatoren sowie abgeleitete Rückgabetypen
+  (`auto` ohne `->`, C++14). `before/`, `start/` und Doku-Ausschnitte, die
+  diesen Code zitieren, bleiben im klassischen Stil.
 
 ## Git
 

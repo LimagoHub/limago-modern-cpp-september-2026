@@ -58,18 +58,18 @@ struct Buffer { std::array<unsigned char, 256> data; };
 class BufferPool {               // vollstaendig in pool.hpp
 public:
     explicit BufferPool(const char* name);
-    Buffer* take();              // nullptr, wenn alle belegt
-    void give_back(Buffer* b);   // meldet fremde Puffer
-    int in_use() const;
+    auto take() -> Buffer*;              // nullptr, wenn alle belegt
+    auto give_back(Buffer* b) -> void;   // meldet fremde Puffer
+    auto in_use() const -> int;
 };
 
 struct PoolDeleter {
     BufferPool* pool = nullptr;
-    void operator()(Buffer* b) const { pool->give_back(b); }
+    auto operator()(Buffer* b) const -> void { pool->give_back(b); }
 };
 using PoolBuffer = std::unique_ptr<Buffer, PoolDeleter>;
 
-inline PoolBuffer acquire(BufferPool& pool) {
+inline auto acquire(BufferPool& pool) -> PoolBuffer {
     return PoolBuffer{pool.take(), PoolDeleter{&pool}};
 }
 ```
@@ -213,7 +213,7 @@ Ohne Compiler. Schreib auf, was das Programm ausgibt, Zeile für Zeile.
 fremder Puffer“.
 
 ```cpp
-int main() {
+auto main() -> int {
     BufferPool x{"X"}, y{"Y"};
     PoolBuffer a = acquire(x);
     PoolBuffer b = acquire(y);
@@ -295,14 +295,14 @@ Im System gibt es genau einen Pool, `g_pool`, als globales Objekt.
 BufferPool g_pool{"G"};
 
 struct GlobalPoolDeleter {
-    void operator()(Buffer* b) const { g_pool.give_back(b); }
+    auto operator()(Buffer* b) const -> void { g_pool.give_back(b); }
 };
 using GBuffer = std::unique_ptr<Buffer, GlobalPoolDeleter>;
 
 static_assert(sizeof(GBuffer) == sizeof(Buffer*), "ohne Zustand: ein Zeiger");
 static_assert(sizeof(PoolBuffer) == 2 * sizeof(Buffer*), "mit Zustand: zwei");
 
-int main() {
+auto main() -> int {
     {
         GBuffer g(g_pool.take());
         std::printf("in_use G = %d\n", g_pool.in_use());
@@ -326,7 +326,7 @@ kompiliert unter C++17 nicht, erst unter C++20 (geprüft mit GCC 13.3).
 ## Übung C: Was ist hier falsch?
 
 ```cpp
-std::shared_ptr<Buffer> make_shared_buffer(BufferPool& pool) {
+auto make_shared_buffer(BufferPool& pool) -> std::shared_ptr<Buffer> {
     PoolDeleter d{&pool};
     std::unique_ptr<Buffer, PoolDeleter&> u{pool.take(), d};
     return std::move(u);
@@ -349,7 +349,7 @@ undefined behavior.
 **Lösung:** Korrektur: Deleter als Wert.
 
 ```cpp
-std::shared_ptr<Buffer> make_shared_buffer(BufferPool& pool) {
+auto make_shared_buffer(BufferPool& pool) -> std::shared_ptr<Buffer> {
     PoolBuffer u{pool.take(), PoolDeleter{&pool}};
     return u;
 }
@@ -385,7 +385,7 @@ sie es nicht weiß. Teste mit einem `shared_ptr` aus `acquire`, einem aus
 **Lösung:**
 
 ```cpp
-BufferPool* pool_of(const std::shared_ptr<Buffer>& s) {
+auto pool_of(const std::shared_ptr<Buffer>& s) -> BufferPool* {
     const PoolDeleter* d = std::get_deleter<PoolDeleter>(s);
     return d ? d->pool : nullptr;
 }

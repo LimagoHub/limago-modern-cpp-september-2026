@@ -2,17 +2,17 @@
 // Variante 1: genau ein Pool im System -> Deleter ohne Zustand
 BufferPool g_pool{"G"};
 struct GlobalPoolDeleter {
-    void operator()(Buffer* b) const { g_pool.give_back(b); }
+    auto operator()(Buffer* b) const -> void { g_pool.give_back(b); }
 };
 using GBuffer = std::unique_ptr<Buffer, GlobalPoolDeleter>;
 static_assert(sizeof(GBuffer) == sizeof(Buffer*), "ohne Zustand: so gross wie ein Zeiger");
 static_assert(sizeof(PoolBuffer) == 2 * sizeof(Buffer*), "mit Zustand: zwei Zeiger");
 
-BufferPool* pool_of(const std::shared_ptr<Buffer>& s) {
+auto pool_of(const std::shared_ptr<Buffer>& s) -> BufferPool* {
     const PoolDeleter* d = std::get_deleter<PoolDeleter>(s);
     return d ? d->pool : nullptr;
 }
-int main() {
+auto main() -> int {
     { GBuffer g(g_pool.take()); std::printf("in_use G = %d\n", g_pool.in_use()); }
     std::printf("in_use G = %d\n", g_pool.in_use());
     BufferPool x{"X"};

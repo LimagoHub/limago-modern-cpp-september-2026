@@ -420,38 +420,38 @@ struct Device { int fail_at; int reads; };
 static int g_open_devices = 0;
 static int g_open_files = 0;
 
-Device* dev_open(const char* /*port*/, int fail_at) {
+auto dev_open(const char* /*port*/, int fail_at) -> Device* {
     if (fail_at == 0) return nullptr;
     ++g_open_devices;
     return new Device{fail_at, 0};
 }
-void dev_close(Device* d) { --g_open_devices; delete d; }
-int dev_read(Device* d, std::uint8_t* out, std::size_t n) {
+auto dev_close(Device* d) -> void { --g_open_devices; delete d; }
+auto dev_read(Device* d, std::uint8_t* out, std::size_t n) -> int {
     if (++d->reads == d->fail_at) return -1;
     for (std::size_t i = 0; i < n; ++i) out[i] = static_cast<std::uint8_t>(i);
     return static_cast<int>(n);
 }
-FILE* tracked_fopen(const char* p, const char* m) {
+auto tracked_fopen(const char* p, const char* m) -> FILE* {
     FILE* f = std::fopen(p, m);
     if (f) ++g_open_files;
     return f;
 }
-void tracked_fclose(FILE* f) { --g_open_files; std::fclose(f); }
+auto tracked_fclose(FILE* f) -> void { --g_open_files; std::fclose(f); }
 // ---------------------------------------------------------------------------
 
 struct DeviceCloser {
-    void operator()(Device* d) const { dev_close(d); }
+    auto operator()(Device* d) const -> void { dev_close(d); }
 };
 using DevicePtr = std::unique_ptr<Device, DeviceCloser>;
 
 struct FileCloser {
-    void operator()(FILE* f) const { tracked_fclose(f); }
+    auto operator()(FILE* f) const -> void { tracked_fclose(f); }
 };
 using FilePtr = std::unique_ptr<FILE, FileCloser>;
 
 static_assert(sizeof(DevicePtr) == sizeof(Device*), "Deleter kostet nichts");
 
-int capture(const char* port, const char* file, int fail_at) {
+auto capture(const char* port, const char* file, int fail_at) -> int {
     DevicePtr dev{dev_open(port, fail_at)};
     if (!dev) return -1;
     FilePtr out{tracked_fopen(file, "wb")};   // nach dev: wird zuerst geschlossen
@@ -465,7 +465,7 @@ int capture(const char* port, const char* file, int fail_at) {
     return 0;
 }
 
-int main() {
+auto main() -> int {
     std::printf("ok:          %d\n", capture("COM3", "capture.bin", 99));
     std::printf("kein Geraet: %d\n", capture("COM3", "capture.bin", 0));
     std::printf("Datei:       %d\n", capture("COM3", "gibt/es/nicht/x.bin", 99));
@@ -547,32 +547,32 @@ dieses Seminar zu viel.
 #include <cstdio>
 
 static int g_open_devices = 0;
-int  dev_open_fd(const char* /*port*/, bool ok) { if (!ok) return -1; ++g_open_devices; return 3; }
-void dev_close_fd(int /*fd*/) { --g_open_devices; }
+auto dev_open_fd(const char* /*port*/, bool ok) -> int { if (!ok) return -1; ++g_open_devices; return 3; }
+auto dev_close_fd(int /*fd*/) -> void { --g_open_devices; }
 
 class DeviceHandle {
 public:
     explicit DeviceHandle(int fd) noexcept : fd_{fd} {}
     ~DeviceHandle() { if (fd_ >= 0) dev_close_fd(fd_); }
     DeviceHandle(const DeviceHandle&) = delete;
-    DeviceHandle& operator=(const DeviceHandle&) = delete;
-    int  get() const noexcept { return fd_; }
+    auto operator=(const DeviceHandle&) -> DeviceHandle& = delete;
+    auto get() const noexcept -> int { return fd_; }
     explicit operator bool() const noexcept { return fd_ >= 0; }
 private:
     int fd_;
 };
 
-DeviceHandle open_device(const char* port, bool ok) {
+auto open_device(const char* port, bool ok) -> DeviceHandle {
     return DeviceHandle{dev_open_fd(port, ok)};   // ab C++17: garantierte copy elision
 }
 
-int use(bool ok) {
+auto use(bool ok) -> int {
     DeviceHandle dev = open_device("COM3", ok);
     if (!dev) return -1;
     return 0;
 }
 
-int main() {
+auto main() -> int {
     std::printf("%d %d\n", use(true), use(false));
     std::printf("offen: %d Geraete\n", g_open_devices);
 }
@@ -645,7 +645,7 @@ Sicherheitsnetz für alle anderen Pfade. Das kommt in Baustein 05 wieder.
 Das Muster für den expliziten Abschluss:
 
 ```cpp
-bool finish(FilePtr f) {                       // nimmt das Eigentum
+auto finish(FilePtr f) -> bool {               // nimmt das Eigentum
     return std::fclose(f.release()) == 0;      // Ergebnis auswerten
 }
 
@@ -718,8 +718,8 @@ Erzeugung eines Temporären, sondern die *Deklaration* einer Variablen `m`
 vom Typ `Lock`. Mit GCC 13, `-std=c++17 -Wall -Wextra` geprüft:
 
 ```cpp
-void h(std::mutex& m) { Lock{m}; }   // kompiliert, keine Warnung, sperrt nichts
-void k(std::mutex& m) { Lock(m); }   // Fehler: Deklaration von 'Lock m'
+auto h(std::mutex& m) -> void { Lock{m}; }   // kompiliert, keine Warnung, sperrt nichts
+auto k(std::mutex& m) -> void { Lock(m); }   // Fehler: Deklaration von 'Lock m'
                                      // ueberdeckt den Parameter
 // in einer Memberfunktion, mtx_ ist Member:
 std::unique_lock<std::mutex>(mtx_);  // kompiliert: neue lokale Variable mtx_,

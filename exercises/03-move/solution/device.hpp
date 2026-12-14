@@ -7,11 +7,11 @@
 namespace dev {
 
 const int max_fd = 16;
-inline bool* open_table() { static bool t[max_fd] = {}; return t; }
-inline int& open_count()  { static int n = 0; return n; }
-inline int& error_count() { static int n = 0; return n; }
+inline auto open_table() -> bool* { static bool t[max_fd] = {}; return t; }
+inline auto open_count() -> int&  { static int n = 0; return n; }
+inline auto error_count() -> int& { static int n = 0; return n; }
 
-inline int open(const char* name) {
+inline auto open(const char* name) -> int {
     bool* t = open_table();
     for (int fd = 3; fd < max_fd; ++fd)
         if (!t[fd]) {
@@ -22,7 +22,7 @@ inline int open(const char* name) {
     return -1;
 }
 
-inline void close(int fd) {
+inline auto close(int fd) -> void {
     bool* t = open_table();
     if (fd < 0 || fd >= max_fd || !t[fd]) {
         std::printf("  FEHLER: close(%d) auf nicht offenem Deskriptor\n", fd);
@@ -34,9 +34,9 @@ inline void close(int fd) {
 }
 
 // Ein Geraet antwortet, wenn sein Name nicht mit "x" beginnt.
-inline bool ping(int fd, const char* name) { return fd >= 0 && name[0] != 'x'; }
+inline auto ping(int fd, const char* name) -> bool { return fd >= 0 && name[0] != 'x'; }
 
-inline void report() {
+inline auto report() -> void {
     std::printf("offene Deskriptoren: %d, Fehlbedienungen: %d\n", open_count(), error_count());
 }
 

@@ -16,14 +16,14 @@ constexpr int event_every{250000};                // 4 Ereignisse je Kanal
 
 class EventLog {
 public:
-    bool add(int code) {
+    auto add(int code) -> bool {
         std::lock_guard<std::mutex> lock{m_};
         if (code < 0) return false;
         events_[static_cast<std::size_t>(count_) % events_.size()] = code;
         ++count_;
         return true;
     }
-    int size() const {
+    auto size() const -> int {
         std::lock_guard<std::mutex> lock{m_};
         return count_;
     }
@@ -49,7 +49,7 @@ struct Channel {
     int events_lost{0};
 };
 
-void sample_channel(Channel& ch, EventLog& log) {
+auto sample_channel(Channel& ch, EventLog& log) -> void {
     for (int i = 0; i < samples_per_channel; ++i) {
         ++ch.samples;
         if (i % event_every == 0 && !log.add(ch.id * 100 + i / event_every))
@@ -59,8 +59,8 @@ void sample_channel(Channel& ch, EventLog& log) {
 
 enum class Result { ok, channel2_not_ready };
 
-Result run_acquisition(bool channel2_ok, EventLog& log,
-                       std::array<Channel, 2>& channels) {
+auto run_acquisition(bool channel2_ok, EventLog& log,
+                       std::array<Channel, 2>& channels) -> Result {
     channels = {Channel{1}, Channel{2}};
     JoiningThread t1{[&] { sample_channel(channels[0], log); }};
     if (!channel2_ok)
@@ -69,7 +69,7 @@ Result run_acquisition(bool channel2_ok, EventLog& log,
     return Result::ok;                            // t2, dann t1
 }
 
-int main() {
+auto main() -> int {
     EventLog log;
     std::printf("Selbsttest: %s (erwartet abgelehnt)\n",
                 log.add(-1) ? "protokolliert" : "abgelehnt");

@@ -206,7 +206,7 @@ war.
 
 ```cpp
 template <typename... Args>
-void emplace_back(Args&&... args) {
+auto emplace_back(Args&&... args) -> void {
     new (slot()) T(std::forward<Args>(args)...);
 }
 ```

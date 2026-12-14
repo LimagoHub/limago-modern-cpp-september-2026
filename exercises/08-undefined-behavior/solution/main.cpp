@@ -10,12 +10,12 @@
 class Uptime {
 public:
     explicit Uptime(int start_ms) : ms_{start_ms} {}
-    bool advance(int step_ms) {
+    auto advance(int step_ms) -> bool {
         if (step_ms < 0 || step_ms > std::numeric_limits<int>::max() - ms_) return false;
         ms_ += step_ms;
         return true;
     }
-    int ms() const { return ms_; }
+    auto ms() const -> int { return ms_; }
 
 private:
     int ms_;
@@ -24,7 +24,7 @@ private:
 // 2. Die Bits des Messwerts per memcpy ins Wort, ein Typ fuer den Slot.
 static_assert(sizeof(float) == sizeof(std::uint32_t), "float muss 32 Bit haben");
 
-std::uint32_t encode(std::uint32_t& word, float v) {
+auto encode(std::uint32_t& word, float v) -> std::uint32_t {
     word = 0x5A5A5A5Au;
     std::memcpy(&word, &v, sizeof word);
     return word;
@@ -34,9 +34,9 @@ struct Config {
     int limit;
 };
 
-Config load_config() { return Config{30}; }   // z. B. aus dem Flash
+auto load_config() -> Config { return Config{30}; }   // z. B. aus dem Flash
 
-int main() {
+auto main() -> int {
     Uptime uptime{std::numeric_limits<int>::max() - 100};
     const bool ok = uptime.advance(500);
     std::printf("Zaehler weitergezaehlt: %s, Stand %d (erwartet nein, 2147483547)\n",
