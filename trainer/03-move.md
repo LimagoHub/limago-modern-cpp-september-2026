@@ -106,6 +106,95 @@ Mit `-fno-exceptions` bleibt es bei 7 Kopien (geprüft, GCC 13.3). Das ist
 der Punkt für die Skeptiker: `noexcept` ist eine Eigenschaft des Typs, die
 die Bibliothek zur Compilezeit abfragt, kein Laufzeitmechanismus.
 
+**Rückfrage aus der Vorbereitung: Reicht es, den Move-Konstruktor mit
+`noexcept` zu deklarieren?**
+
+Ja. In `before` genügt `SampleBuffer(SampleBuffer&& o) noexcept`, und aus 7
+Kopien werden 7 Moves (geprüft mit einem Minimalbeispiel, GCC 13.3, C++11
+und C++17). Die Move-Zuweisung bleibt dabei kaputt (Fehler 1), das ist ein
+anderes Thema. Der Mechanismus in vier Schritten, so lässt er sich auch an
+die Tafel bringen:
+
+1. Was beim Wachsen passiert. `emplace_back` auf einen vollen `vector`
+   (Kapazität 4, fünftes Element): neuen Puffer holen, Elemente 0..3 aus dem
+   alten in den neuen Puffer bringen, das neue Element anlegen, die alten
+   Elemente zerstören und den alten Puffer freigeben. Schiefgehen kann es
+   beim Umziehen der Elemente.
+2. Warum Kopieren sicher ist und Move nicht. Wirft die Kopie bei Element 2,
+   sind die Elemente im alten Puffer unberührt. Der `vector` zerstört die
+   fertigen Kopien 0 und 1, gibt den neuen Puffer frei und wirft weiter;
+   alles ist wie vorher. Wirft dagegen der Move bei Element 2, sind die
+   Elemente 0 und 1 im alten Puffer schon ausgeräumt (moved-from). Sie
+   zurückzuschieben hieße wieder zu moven, und das könnte wieder werfen. Der
+   alte Zustand ist nicht sicher herstellbar.
+3. Was der Standard verlangt. Für das Einfügen eines einzelnen Elements am
+   Ende (`push_back`, `emplace_back`) gilt: Wirft etwas, hat der Aufruf
+   keine Wirkung, sofern `T` kopierbar ist oder der Move nicht wirft. Nur
+   für einen nicht kopierbaren Typ mit werfendem Move ist der Zustand danach
+   unspezifiziert. Dasselbe Muster gilt für `reserve` und das Umziehen bei
+   `resize`.
+4. Die Entscheidung fällt zur Compilezeit. `std::move_if_noexcept(x)`
+   (C++11, `<utility>`) liefert `const T&`, also Kopie, wenn
+   `!std::is_nothrow_move_constructible<T>::value &&
+   std::is_copy_constructible<T>::value`; sonst `T&&`, also Move. libstdc++
+   und die MSVC-STL machen intern dieselbe Abfrage. Der Compiler sieht nur
+   die Deklaration, er prüft nicht, ob der Rumpf wirklich nicht wirft.
+   `noexcept` ist ein Versprechen im Typ, und genau das passt zum roten
+   Faden des Kurses.
+
+Übersicht für die Tafel (gemessen mit 5 × `emplace_back`, GCC 13.3):
+
+| Typ | kopierbar | Move `noexcept` | Ergebnis beim Wachsen | Garantie |
+|---|---|---|---|---|
+| `before` | ja | nein | 7 Kopien | strong |
+| `before` + `noexcept` | ja | ja | 7 Moves | strong |
+| nicht kopierbar, Move ohne `noexcept` | nein | nein | 7 Moves | keine strong |
+| eigener Destruktor, sonst nichts | ja | (kein Move) | 7 Kopien | strong |
+| Rule of Zero, Member mit `noexcept`-Move | ja | ja (implizit) | 7 Moves | strong |
+
+Was man dazu wissen muss:
+
+- Es zählt nur der Move-**Konstruktor**. Die Move-Zuweisung spielt beim
+  Umziehen keine Rolle, wohl aber bei `insert` und `erase` in der Mitte,
+  wo die Bibliothek ohnehin nur die basic guarantee gibt.
+- Wirft eine `noexcept`-Funktion trotzdem, wird `std::terminate`
+  aufgerufen. Das ist kein undefined behavior, aber auch kein Weiterwerfen
+  (ob vorher der Stack abgebaut wird, ist implementation-defined). Also nur
+  versprechen, was stimmt. Ein Move, der nur Zeiger, Handles und Größen
+  umhängt, wirft praktisch nie.
+- Der implizite oder mit `= default` erklärte Move-Konstruktor ist
+  automatisch `noexcept`, wenn die Move-Konstruktoren aller Basen und
+  Member es sind. Rule of Zero liefert das gratis; geprüft mit
+  `static_assert(std::is_nothrow_move_constructible<T>::value, "")`
+  (`_v`-Form ab C++17).
+- In Templates, wo `T` unbekannt ist: bedingtes
+  `noexcept(std::is_nothrow_move_constructible<T>::value)` (C++11).
+- Bei `-fno-exceptions` ändert sich an den Type Traits nichts (siehe oben:
+  weiter 7 Kopien). Auch in Projekten ohne Exceptions also `noexcept`
+  schreiben, sonst bezahlt man die Kopien, ohne je davon zu profitieren.
+
+Fallstricke:
+
+- Ein selbst deklarierter Destruktor (oder Kopierkonstruktor bzw.
+  Kopierzuweisung) unterdrückt den impliziten Move. Der `vector` kopiert
+  dann immer, still und ohne Warnung. Das ist der häufigste Fall in alten
+  Codebasen: ein leerer `~Device() {}` „zur Sicherheit“. Gemessen: 7 Kopien,
+  `is_nothrow_move_constructible` ist `false`, obwohl der Member einen
+  `noexcept`-Move hat.
+- Ist der Typ nicht kopierbar (`unique_ptr`-Member, gelöschter
+  Kopierkonstruktor) und der Move nicht `noexcept`, wird trotzdem gemovt.
+  Man verliert die strong guarantee, ohne es zu merken. Das ist der Fall
+  aus Übung 03 (Zusatz „`noexcept` weglassen“).
+- Wird der Move-Konstruktor außerhalb der Klasse definiert, muss `noexcept`
+  an Deklaration und Definition stehen; eine Abweichung ist ein
+  Compilefehler.
+- Ältere MSVC-Versionen vor VS 2015 kennen `noexcept` nicht (nur
+  `throw()`). Aus dem Gedächtnis, nicht nachgeprüft; für den Compiler-Zoo
+  der Teilnehmer klären.
+
+Merksatz: *Der `vector` moved nur, wenn du ihm im Typ versprichst, dass der
+Move nicht wirft.*
+
 **Fehler 1, Move-Zuweisung:** übernimmt die Felder und vergisst den eigenen
 Speicher. Ausgabe „1 Bloecke offen“.
 
