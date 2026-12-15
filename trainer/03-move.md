@@ -277,7 +277,7 @@ Was in der Nachbesprechung zu zeigen ist:
   nach API.
 - `reset()` als einzige Stelle, die schließt. Destruktor und Move-Zuweisung
   rufen sie auf. Dann gibt es genau eine Stelle für `close`.
-- `if (this != &o)` in der Move-Zuweisung: Ohne die Prüfung würde
+- `if (this != &other)` in der Move-Zuweisung: Ohne die Prüfung würde
   `h = std::move(h)` zuerst schließen und dann `-1` übernehmen. Ob man
   Selbst-Move schützen muss, ist umstritten. Die Standardbibliothek
   verlangt für ihre Typen nur, dass das Objekt danach gültig ist. Die
