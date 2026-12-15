@@ -489,6 +489,7 @@ Eine Invariante ist eine Aussage über ein Objekt, die gilt, solange es lebt: De
 | [`a-init-method`](examples/04-types-invariants/a-init-method/) | `init()` mit vertauschten Argumenten und vergessenem Aufruf, dagegen ein Konstruktor, der nicht scheitern kann |
 | [`b-strong-types`](examples/04-types-invariants/b-strong-types/) | Sekunden statt Millisekunden, vertauschte `int`-Parameter, dagegen `std::chrono` und kleine eigene Typen |
 | [`c-const-invariant`](examples/04-types-invariants/c-const-invariant/) | Ein Getter gibt das Innere heraus und die Sortierung geht kaputt, dagegen `const` und eine prüfende Änderungsfunktion |
+| [`d-virtual-in-constructor`](examples/04-types-invariants/d-virtual-in-constructor/) | Ein virtueller Aufruf im Basis-Konstruktor ist nicht polymorph und erzwingt `init()`, dagegen die Daten als Argument hochreichen (`after-argument`) oder eine Fabrik, die nur gestartete Objekte herausgibt (`after-factory`) |
 
 **Frage an dich:** Such in deinem Projekt eine Klasse mit `init()`. Was passiert, wenn man sie vorher benutzt?
 
