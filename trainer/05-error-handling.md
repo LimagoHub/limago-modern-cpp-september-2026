@@ -20,7 +20,7 @@ Baustein 05 ist der erste Block an Tag 3. Geschätzt, nicht gemessen:
 | Teil | Minuten |
 |---|---|
 | a-cleanup-cascade | 20 |
-| b-exceptions | 15 |
+| b-exceptions | 20 |
 | c-commit-rollback | 25 |
 | d-fallible-construction | 15 |
 | Übung 05 mit Nachbesprechung (ohne Zusatz) | 45 |
@@ -89,7 +89,12 @@ Fehlercodes nur umbenannt.
 werden soll?**
 
 Antwort: Nur die Stelle, die entscheidet. `read_all` bekommt einen
-`try/catch` um `read_block` und zählt den Sensor nicht mit. `read_block`
+`try/catch` um `read_block` und zählt den Sensor nicht mit. Gefangen wird
+dort nur `SensorError`: Ein einzelner Sensor ist verzichtbar, ein leerer
+Pufferpool nicht. `BufferExhausted` muss weiter nach oben, sonst
+überspringt `read_all` stillschweigend jeden Sensor und meldet Summe 0.
+Ohne die fachlichen Typen ginge diese Unterscheidung nur über den Text von
+`what()`. `read_block`
 und die Hüllen bleiben unverändert. Das ist der eigentliche Vorteil: Wo
 behandelt wird, ist eine Entscheidung des Aufrufers, nicht des Aufgerufenen.
 Ein `catch` gehört dorthin, wo jemand weiß, was zu tun ist, nicht an jeden
@@ -120,10 +125,23 @@ Was zu besprechen ist:
 - Was im Gutfall passiert: bei den tabellenbasierten Implementierungen
   (GCC, MSVC auf x64) fast nichts. Der Preis ist die Größe und die Zeit
   beim Werfen. Nicht nachgemessen.
-- `std::runtime_error` ist bewusst die einzige Ausnahmeklasse. Eigene
-  Hierarchien von Ausnahmeklassen sind Vererbung, die lassen wir weg. Wenn
-  gefragt: `std::system_error` mit `std::error_code` (beide C++11) trägt
-  einen Fehlercode ohne eigene Klasse.
+- Die fachlichen Exceptions in `errors.hpp` sind die einzige Vererbung in
+  Baustein 05, und zwar bewusst: Eine Hierarchie von Ausnahmeklassen ist
+  der Mechanismus, mit dem `catch` grob oder fein fangen kann. Sie dient
+  nicht der Wiederverwendung von Code. Wer fragt, warum das Seminar sonst
+  Vererbung meidet und hier nicht: Hier wird nie über einen Basiszeiger
+  ein virtuelles Verhalten aufgerufen (außer `what()`), die Typen sind
+  reine Etiketten mit Nutzdaten (`address()`).
+- Ableiten von `std::runtime_error` statt direkt von `std::exception`:
+  Damit fängt ein vorhandenes `catch (const std::exception&)` die neuen
+  Typen weiterhin, und `what()` ist schon implementiert. `using
+  Basis::Basis;` erbt die Konstruktoren (C++11).
+- Gefangen wird per `const&`. Per Wert würde ein `ChecksumError`, der als
+  `SensorError` gefangen wird, abgeschnitten (slicing).
+- Alternative ohne eigene Klassen, wenn gefragt: `std::system_error` mit
+  `std::error_code` (beide C++11) trägt einen Fehlercode, unterschieden
+  wird dann im `catch` über `e.code()`. Die Adresse des Sensors hätte darin
+  keinen Platz.
 
 ## Beispiel c-commit-rollback
 
