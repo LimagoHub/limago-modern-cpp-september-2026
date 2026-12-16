@@ -1,10 +1,15 @@
-# A10 std::optional als Platz für ein Objekt (Anhang)
+# A10 std::optional (Anhang)
+
+Zwei Teile: `a-return` führt `std::optional` sanft ein, als Rückgabetyp
+einer Funktion, ohne Vorher-Nachher. `b-member` zeigt danach die zweite
+Rolle, `optional` als Member, der die lifetime eines Objekts steuert.
 
 ## Worum es geht
 
-In 10-cpp17-delta (`a-optional`) ist `std::optional<T>` ein Rückgabetyp:
-„vielleicht ein Wert“ statt `bool` plus Ausgabeparameter oder `-1`. Dieser
-Anhang zeigt die zweite Rolle: `std::optional<T>` (C++17, `<optional>`) als
+`std::optional<T>` (C++17, `<optional>`) enthält entweder einen `T` oder
+nichts. Als Rückgabetyp heißt das „vielleicht ein Wert“, statt `bool` plus
+Ausgabeparameter oder Sonderwert `-1` (siehe auch 10-cpp17-delta,
+`a-optional`). Teil b zeigt die zweite Rolle: `std::optional<T>` als
 Member, der ein Objekt mal enthält und mal nicht. Eine Funkverbindung hält
 einen seriellen Port nur, solange sie verbunden ist. Wer keine dynamische
 Allokation hat, kann dafür kein `new` nehmen und baut sich Speicher im
@@ -12,7 +17,9 @@ Objekt, placement new und ein Flag. Genau das ist `std::optional`.
 
 ## Die Denkumstellung
 
-- Mit Speicher, Flag und placement new ist die lifetime des Ports
+- Teil a: „Kein Wert“ steht im Rückgabetyp, nicht im Kommentar. Der
+  Aufrufer kann es nicht übersehen, ohne bewusst `*` zu schreiben.
+- Teil b: Mit Speicher, Flag und placement new ist die lifetime des Ports
   Disziplin: Jede Stelle, die konstruiert, muss vorher prüfen, ob schon
   einer lebt, und ihn zerstören. Jede Stelle, die zugreift, muss das Flag
   prüfen. Das steht im Kommentar.
@@ -26,7 +33,52 @@ Objekt, placement new und ein Flag. Genau das ist `std::optional`.
 
 ## Beispiele
 
-Pfad: [`before`](before/main.cpp), [`after`](after/main.cpp)
+### a-return: Eine Funktion gibt optional zurück
+
+Pfad: [`a-return/demo`](a-return/demo/main.cpp)
+
+`read_temperature(int sensor)` gibt `std::optional<int>` zurück. Sensor 2
+ist nicht angeschlossen, Sensoren ab 4 gibt es nicht. Die Funktion zeigt
+die drei Arten, ein `optional` zu füllen oder leer zu lassen:
+
+```cpp
+auto read_temperature(int sensor) -> std::optional<int> {
+    if (sensor < 0 || sensor > 3) return std::nullopt;  // leer
+    if (sensor == 2) return {};                          // leer, dasselbe
+    return 20 + sensor;                                  // gefuellt
+}
+```
+
+`main` ist der Konsument und benutzt die vier üblichen Zugriffe:
+
+- `if (temp)` prüft, ob ein Wert da ist, `*temp` holt ihn.
+- `temp.has_value()` ist dasselbe, ausgeschrieben.
+- `temp.value_or(-273)` liefert den Wert oder einen Ersatz.
+- `if (const auto temp = read_temperature(9))` (if mit Initialisierung,
+  C++17): `temp` lebt nur im `if`/`else`.
+
+```text
+Sensor 0: 20 Grad
+Sensor 1: 21 Grad
+Sensor 2: kein Wert
+Sensor 3: 23 Grad
+Sensor 4: kein Wert
+Sensor 1 hat einen Wert: ja
+Sensor 2 oder -273: -273
+Sensor 3 oder -273: 23
+Sensor 9: gibt es nicht
+```
+
+Der Punkt für den Einstieg: Der Aufrufer sieht am Rückgabetyp, dass „kein
+Wert“ möglich ist. Bei `int read_temperature(int)` stünde das nur im
+Kommentar, und `-1` wäre bei Temperaturen ein gültiger Messwert.
+
+**Frage an dich:** Welchen Sonderwert hättet ihr hier für „kein Wert“
+genommen, und woran sieht der Aufrufer, dass es ihn gibt?
+
+### b-member: optional als Platz für ein Objekt
+
+Pfad: [`b-member/before`](b-member/before/main.cpp), [`b-member/after`](b-member/after/main.cpp)
 
 `before`: `RadioLink` mit `alignas(SerialPort) unsigned char storage_[...]`,
 `bool connected_`, placement new in `connect()` und explizitem
