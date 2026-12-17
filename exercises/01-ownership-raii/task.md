@@ -81,6 +81,10 @@ Der Treiber meldet deshalb zunächst eine Reihe von `FEHLER`.
 3. Schreibe die fünf Spezialfunktionen aus (Rule of five): Destruktor,
    Copy-Konstruktor, Copy-Zuweisung, Move-Konstruktor, Move-Zuweisung.
    Nach einem move soll die Quelle ein leerer Stapel sein.
+4. Baue die Klasse danach auf die Rule of zero um: `Stack` deklariert keine
+   der fünf Spezialfunktionen mehr, und nach einem move ist die Quelle
+   trotzdem leer. Tipp: Das Verhalten „nach move auf 0“ gehört nicht in
+   `Stack`, sondern in einen eigenen kleinen Typ für den Index.
 
 Fertig bist du, wenn jede Zeile `ok` meldet und die letzte `fehler: 0` lautet.
 `main.cpp` bleibt unverändert.
@@ -98,4 +102,5 @@ Fertig bist du, wenn jede Zeile `ok` meldet und die letzte `fehler: 0` lautet.
 ## Bauen
 
 `start-stapel/` in CLion öffnen und mit dem Preset `mingw-debug` bauen.
-Die Lösung liegt in `solution-stapel/`.
+Die Lösung liegt in `solution-stapel/` (Schritte 1 bis 3) und
+`solution-stapel-zero/` (Schritt 4).

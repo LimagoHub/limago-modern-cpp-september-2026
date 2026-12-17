@@ -254,7 +254,7 @@ Pfad: [`exercises/01-ownership-raii`](exercises/01-ownership-raii/), Aufgabenste
 
 Eine Funktion holt ein Messgerät und eine Datei und gibt beide an jedem Ausgang von Hand frei. Ein Ausgang vergisst etwas. Du findest ihn zuerst durch Lesen, dann stellst du die Funktion auf Besitzer-Typen um, bis keine Freigabe mehr darin steht.
 
-Aufgabe 2 (`start-stapel/`, `solution-stapel/`): ein Stapel fester Größe als Klassen-Template `Stack<T, Size>` auf `std::array`, mit einem Index auf das nächste freie Feld, einer `StapelException` bei vollem oder leerem Stapel und den fünf Spezialfunktionen (Rule of five).
+Aufgabe 2 (`start-stapel/`, `solution-stapel/`, `solution-stapel-zero/`): ein Stapel fester Größe als Klassen-Template `Stack<T, Size>` auf `std::array`, mit einem Index auf das nächste freie Feld, einer `StapelException` bei vollem oder leerem Stapel und den fünf Spezialfunktionen (Rule of five). Danach der Umbau auf die Rule of zero: Ein eigener Index-Typ setzt die Quelle beim move auf 0.
 
 Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/01-ownership-raii/README.md`](examples/01-ownership-raii/README.md).
 
