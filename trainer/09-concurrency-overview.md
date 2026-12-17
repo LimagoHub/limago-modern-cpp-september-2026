@@ -112,11 +112,14 @@ Was zu besprechen ist:
   einen eigenen Destruktor gibt. Das ist Absicht: Eine Move-Zuweisung
   müsste erst den alten Thread einsammeln. Verbindung zur Frage aus
   Übung 01 (keine Move-Operationen löschen).
-- Der Template-Konstruktor ist `explicit` und nimmt alles. Ein Versuch,
-  ein nicht-konstantes `JoiningThread` zu kopieren, landet in diesem
-  Konstruktor und scheitert dort mit einer längeren Fehlermeldung. Für den
-  Überblick reicht das. Wer es sauber will, schränkt das Template mit
-  `std::enable_if` ein (06).
+- Der Konstruktor nimmt einen fertigen `std::thread` per Wert und schiebt
+  ihn mit `std::move` in das Member (sink-Parameter, 03). Am Aufruf steht
+  `JoiningThread w{std::thread{[&] { ... }}};`: Die Übergabe der ownership
+  ist sichtbar, wie bei einem `unique_ptr`, der einen rohen Zeiger
+  übernimmt. Bewusst kein Template-Konstruktor mit `std::forward`: Der
+  bräuchte forwarding references, und ein `explicit` Template, das alles
+  nimmt, fängt auch Kopierversuche ab und liefert dann lange
+  Fehlermeldungen.
 - Im Fehlerpfad von `after` wartet `run_capture`, bis der Thread fertig
   ist. Das ist richtig, kann aber dauern. Ohne `stop_token` braucht man
   dafür ein eigenes Stop-Flag, und das muss ein `std::atomic<bool>` sein,
