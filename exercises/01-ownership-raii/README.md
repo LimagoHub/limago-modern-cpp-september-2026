@@ -22,7 +22,7 @@ Ausgänge mehr, an denen man etwas vergessen kann.
 | [`solution-zusatz/`](solution-zusatz/main.cpp) | Lösung Zusatz 2: eigene RAII-Klasse für einen `int`-Deskriptor |
 | [`start-stapel/`](start-stapel/stapel.hpp) | Aufgabe 2: Gerüst für einen Stapel fester Größe mit Testtreiber |
 | [`solution-stapel/`](solution-stapel/stapel.hpp) | Lösung Aufgabe 2: `Stack<T, Size>` auf `std::array`, `StapelException`, Rule of five |
-| [`solution-stapel-zero/`](solution-stapel-zero/stapel.hpp) | Lösung Aufgabe 2, Schritt 4: Rule of zero, der Index-Typ `MovableIndex` setzt die Quelle beim move auf 0 |
+| [`solution-stapel-zero/`](solution-stapel-zero/stapel.hpp) | Lösung Aufgabe 2, Schritt 4: Rule of zero, der Index-Typ `MoveResetIndex` setzt die Quelle beim move auf 0 |
 
 ## Übung
 

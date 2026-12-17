@@ -16,29 +16,29 @@ public:
 
 // Index, der beim move an die Quelle 0 zurueckgibt.
 // Der einzige Typ, der seine Spezialfunktionen selbst schreibt.
-class MovableIndex {
+class MoveResetIndex {
 public:
-    MovableIndex() = default;
-    MovableIndex(const MovableIndex&) = default;
-    auto operator=(const MovableIndex&) -> MovableIndex& = default;
+    MoveResetIndex() = default;
+    MoveResetIndex(const MoveResetIndex&) = default;
+    auto operator=(const MoveResetIndex&) -> MoveResetIndex& = default;
 
-    MovableIndex(MovableIndex&& other) noexcept : value_{other.value_} {
+    MoveResetIndex(MoveResetIndex&& other) noexcept : value_{other.value_} {
         other.value_ = 0;
     }
-    auto operator=(MovableIndex&& other) noexcept -> MovableIndex& {
-        const std::size_t v = other.value_;   // so auch bei Selbstzuweisung korrekt
+    auto operator=(MoveResetIndex&& other) noexcept -> MoveResetIndex& {
+        const std::size_t v{other.value_};  // so auch bei Selbstzuweisung korrekt
         other.value_ = 0;
         value_ = v;
         return *this;
     }
-    ~MovableIndex() = default;
+    ~MoveResetIndex() = default;
 
     auto get() const noexcept -> std::size_t { return value_; }
     auto post_increment() noexcept -> std::size_t { return value_++; }
     auto pre_decrement() noexcept -> std::size_t { return --value_; }
 
 private:
-    std::size_t value_ = 0;
+    std::size_t value_{0};
 };
 
 // index_ zeigt immer auf das naechste freie Feld:
@@ -64,7 +64,7 @@ public:
 
 private:
     std::array<T, Size> data_{};
-    MovableIndex index_;
+    MoveResetIndex index_;
 };
 
 #endif
