@@ -25,7 +25,8 @@ Der rote Faden:
 8. [08 undefined-behavior](#08-undefined-behavior)
 9. [09 concurrency-overview](#09-concurrency-overview)
 10. [10 cpp17-delta](#10-cpp17-delta)
-11. [Anhang](#anhang)
+11. [10b polymorphic-allocators](#10b-polymorphic-allocators)
+12. [Anhang](#anhang)
 
 ## Wie dieses Repo benutzt wird
 
@@ -753,6 +754,26 @@ Pfad: [`exercises/10-cpp17-delta`](exercises/10-cpp17-delta/), Aufgabenstellung 
 Ein Telemetrie-Protokoll im C++14-Stil wird auf C++17 gebracht, ohne dass sich die Ausgabe ändert.
 
 Ausführlich, mit Stolpersteinen und Diskussionspunkten: [`examples/10-cpp17-delta/README.md`](examples/10-cpp17-delta/README.md).
+
+## 10b polymorphic-allocators
+
+### Worum es geht
+
+Ein Container bekommt seinen Speicher vom Allokator. In C++98 ist der Allokator ein Template-Parameter, also Teil des Typs: `std::vector<int, PoolAlloc<int>>` passt in keine Schnittstelle, die `std::vector<int>` erwartet. Deshalb hat kaum jemand eigene Allokatoren benutzt. C++17 (`<memory_resource>`) hat einen einzigen Allokatortyp, `std::pmr::polymorphic_allocator<T>`. Er hält einen Zeiger auf eine `std::pmr::memory_resource`, und die entscheidet zur Laufzeit, woher der Speicher kommt: Heap, ein Puffer auf dem Stack, ein Pool, oder gar nicht. `std::pmr::vector<int>` ist derselbe Typ, egal welche Ressource dahinter steckt. Mit `null_memory_resource()` als letzter Instanz wird „kein Heap“ geprüft statt erhofft: Wer zu viel will, bekommt `std::bad_alloc` statt stiller Heap-Allokation.
+
+Ehrlich zum roten Faden: Die Strategie verlässt den Typ, und mit ihr die lifetime der Ressource. Der Allokator hält einen nicht besitzenden Zeiger. Dass die Ressource länger lebt als ihre Container, ist wieder Disziplin, gesichert durch die Deklarationsreihenfolge.
+
+### Beispiel
+
+| Beispiel | Zeigt |
+|---|---|
+| [`demo`](examples/10b-polymorphic-allocators/demo/) | `std::pmr::vector<int>` auf 256 Byte Stack-Puffer mit `monotonic_buffer_resource` und `null_memory_resource()`: Daten im Puffer, Verschnitt beim Wachsen, dieselbe Funktion für Puffer- und Heap-Vektor, `bad_alloc` bei vollem Puffer |
+
+Kein Vorher-Nachher und keine Übung. Ab GCC 9.1, MSVC 19.13 (VS 2017 15.6); Details in der README des Kapitels.
+
+**Frage an dich:** Wo habt ihr heute ein statisches Array mit Zähler, das eigentlich ein Vektor sein möchte, und wie stellt ihr sicher, dass es nie überläuft?
+
+Ausführlich, mit Ressourcen, Kopier- und Move-Regeln, eigener Ressource, Stolpersteinen und Diskussionspunkten: [`examples/10b-polymorphic-allocators/README.md`](examples/10b-polymorphic-allocators/README.md).
 
 ## Anhang
 
