@@ -1,7 +1,7 @@
 ---
 title: "Modernes C++ — Konzepte"
 subtitle: "Begleitendes Nachschlagewerk zum Seminar"
-date: "Stand: Baustein 10"
+date: "Stand: Baustein 10b"
 lang: de
 documentclass: article
 papersize: a4
@@ -2675,6 +2675,244 @@ sie auch hier.
 
 \newpage
 
+# Polymorphe Allokatoren
+
+## Worum es geht
+
+Jeder Standardcontainer, der wächst, braucht Speicher. Woher er ihn bekommt,
+entscheidet sein Allokator. Seit C++98 ist das der letzte
+Template-Parameter: `std::vector<int>` heißt eigentlich
+`std::vector<int, std::allocator<int>>`, und `std::allocator` holt den
+Speicher mit `::operator new` vom Heap.
+
+Für Umgebungen mit eingeschränkter oder verbotener dynamischer Allokation
+ist das der Grund, warum Container dort nicht vorkommen. Die Antwort von
+C++98 war, einen eigenen Allokator zu schreiben. Das hat sich in der Praxis
+nicht durchgesetzt, aus drei Gründen:
+
+- **Die Strategie ist Teil des Typs.** `std::vector<int>` und
+  `std::vector<int, PoolAlloc<int>>` sind verschiedene Typen. Jede Funktion,
+  durch die der Container läuft, muss den Allokator kennen oder ein
+  Template werden.
+- **Zustand war in C++98 nicht portabel.** Der Standard erlaubte
+  Implementierungen anzunehmen, dass alle Allokatoren eines Typs gleich
+  sind. Ein Allokator, der auf „seinen“ Puffer zeigt, verletzt das. Erst
+  C++11 hat zustandsbehaftete Allokatoren über `std::allocator_traits`
+  geregelt.
+- **Verschachtelte Container verlieren den Allokator.** Die Strings in
+  einem `vector<string, A>` holen ihren Speicher trotzdem vom Heap. Abhilfe
+  schafft `std::scoped_allocator_adaptor` (C++11), das kaum jemand kennt.
+
+C++17 (`<memory_resource>`, Namensraum `std::pmr`, *polymorphic memory
+resource*) dreht das Verhältnis um. Es gibt nur noch einen Allokatortyp,
+`std::pmr::polymorphic_allocator<T>`. Er hält einen Zeiger auf ein Objekt
+vom Typ `std::pmr::memory_resource`, und dieses Objekt entscheidet zur
+Laufzeit, woher der Speicher kommt. Die Strategie steckt nicht mehr im Typ
+des Containers, sondern in dem Objekt, das man ihm beim Konstruieren
+mitgibt.
+
+## Wie es funktioniert
+
+**Die Schnittstelle `memory_resource`.** Eine Klasse mit drei öffentlichen,
+nicht virtuellen Funktionen, die je an eine private virtuelle
+weiterreichen:
+
+| öffentlich | virtuell |
+|---|---|
+| `allocate(bytes, alignment)` | `do_allocate` |
+| `deallocate(p, bytes, alignment)` | `do_deallocate` |
+| `is_equal(other)` | `do_is_equal` |
+
+Im Kern ist das eine Tabelle mit drei Funktionszeigern, wie man sie in C
+für austauschbare Treiber baut. Anders als bei `free` bekommt die Ressource
+beim Freigeben Größe und Ausrichtung mitgeteilt; sie muss sich nichts
+merken. „Polymorph“ ist also die Ressource, nicht der Container.
+
+**Der Allokator `polymorphic_allocator<T>`.** Er ist so groß wie ein
+Zeiger. Jedes `allocate(n)` wird zu
+`resource->allocate(n * sizeof(T), alignof(T))`. Wird keine Ressource
+angegeben, nimmt er die Standard-Ressource `get_default_resource()`, die
+anfangs auf den Heap zeigt.
+
+**Die Container-Aliasse.** `std::pmr::vector<T>`, `std::pmr::string`,
+`std::pmr::map<K, V>` und so weiter sind Aliasse für die gewohnten
+Container mit `polymorphic_allocator` als letztem Argument. Es sind die
+gewohnten Klassen mit denselben Memberfunktionen, Iteratoren und
+Algorithmen.
+
+**Die mitgelieferten Ressourcen.**
+
+| Ressource | Verhalten | thread-safe |
+|--------------------------------------------|------------------------------------------|--------------|
+| `new_delete_resource()` | Heap über `::operator new`; Standard | ja |
+| `null_memory_resource()` | gibt nie Speicher heraus, wirft `std::bad_alloc` | ja |
+| `monotonic_buffer_resource` | verteilt einen Puffer von vorn nach hinten; `deallocate` tut nichts; alles wird auf einmal freigegeben, mit `release()` oder im Destruktor | nein |
+| `unsynchronized_pool_resource` | Pools mit festen Blockgrößen, freigegebene Blöcke werden wiederverwendet | nein |
+| `synchronized_pool_resource` | dasselbe mit interner Sperre | ja |
+
+Die ersten beiden sind Funktionen, die einen Zeiger auf ein Objekt mit
+statischer Lebensdauer liefern. Die anderen drei sind Klassen, deren Objekte
+man selbst anlegt. Jede von ihnen hat eine **upstream-Ressource**, bei der
+sie nachfragt, wenn ihr eigener Speicher nicht reicht. Daraus entstehen
+Ketten.
+
+**Ein Vektor ohne Heap.** Drei Zeilen bauen die Kette auf:
+
+```cpp
+std::array<std::byte, 256> buffer{};                       // der Speicher
+std::pmr::monotonic_buffer_resource pool{
+    buffer.data(), buffer.size(),
+    std::pmr::null_memory_resource()};                     // die Ressource
+std::pmr::vector<int> samples{&pool};                      // der Container
+```
+
+`samples` wächst im Puffer auf dem Stack. Ist der Puffer erschöpft, fragt
+die Ressource upstream, und `null_memory_resource()` wirft
+`std::bad_alloc`. Aus „dieser Vektor darf nicht auf den Heap“ im Kommentar
+wird eine geprüfte Eigenschaft: Wer zu viel will, bekommt einen Fehler
+statt stillen Heap.
+
+**Derselbe Typ für jede Strategie.** Eine Funktion mit
+`const std::pmr::vector<int>&` nimmt Vektoren aus einem Stack-Puffer, aus
+einem Pool und vom Heap, ohne Template. Das ist der eigentliche Gewinn
+gegenüber den Allokatoren aus C++98.
+
+**Die Kosten.** Ein indirekter Aufruf je Allokation, nicht je
+Elementzugriff, und ein Zeiger mehr im Container. Gemessen an einem
+`malloc` ist das wenig; wer pro Element allokiert (`list`, `map`), zahlt
+ihn pro Element.
+
+## Was man wissen muss
+
+**Die lifetime der Ressource steht in keinem Typ.** Der Allokator hält
+einen rohen, nicht besitzenden Zeiger. Die Ressource muss länger leben als
+jeder Container, der sie benutzt. In einem Block heißt das: erst der
+Puffer, dann die Ressource, dann die Container deklarieren; zerstört wird
+in umgekehrter Reihenfolge. Das ist ein bewusster Tausch gegen den roten
+Faden dieses Heftes: Die Strategie verlässt den Typ, und mit ihr die
+ownership. Beim `unique_ptr` mit eigenem Deleter ist es umgekehrt, dort
+steckt der Deleter im Typ und lebt im Zeigerobjekt.
+
+**Verschachtelte Container geben die Ressource weiter.**
+`polymorphic_allocator` konstruiert Elemente mit *uses-allocator
+construction*: Ein `std::pmr::vector<std::pmr::string>` reicht seine
+Ressource an jeden String weiter. Ein `std::pmr::vector<std::string>` tut
+das nicht; die Strings liegen auf dem Heap.
+
+**Kopie, Move und Zuweisung.**
+
+- Der Kopierkonstruktor nimmt die *Standard*-Ressource, nicht die der
+  Quelle. Wer die Kopie im selben Puffer will, gibt die Ressource mit:
+  `std::pmr::vector<int> copy{original, &pool};`
+- Der Move-Konstruktor übernimmt Speicher und Ressource der Quelle.
+- Zuweisung (`=`, Kopie wie Move) behält immer die eigene Ressource. Haben
+  beide Seiten gleiche Ressourcen (`is_equal`), übernimmt der Move den
+  Speicher. Sonst wird elementweise gemoved und neu allokiert, der Move
+  kostet dann so viel wie eine Kopie.
+
+**Die Standard-Ressource ist global.**
+`std::pmr::set_default_resource(r)` gilt programmweit für alle pmr-Objekte,
+die ohne Ressource angelegt werden, nicht aber für `std::vector` oder
+`new`. In Tests lohnt sich `set_default_resource(null_memory_resource())`:
+Jeder pmr-Container, dem jemand die Ressource vergessen hat, fällt dann
+sofort auf.
+
+**Monoton heißt: freigeben erst am Ende.** Die
+`monotonic_buffer_resource` ignoriert `deallocate`. Ein wachsender Vektor
+hinterlässt bei jeder Vergrößerung seinen alten Block als Verschnitt. Sie
+passt zu Arbeit mit klarer Dauer (ein Telegramm, ein Regelzyklus, eine
+Anfrage) und fast immer mit `reserve` am Anfang. Für Container, die lange
+leben und ständig wachsen und schrumpfen, sind die Pool-Ressourcen da.
+
+**Eigene Ressourcen.** Wer einen vorhandenen Firmen-Pool oder einen
+RTOS-Speicherbereich anbinden will, leitet von `std::pmr::memory_resource`
+ab und überschreibt die drei `do_`-Funktionen:
+
+```cpp
+class CountingResource : public std::pmr::memory_resource {
+public:
+    explicit CountingResource(std::pmr::memory_resource* upstream)
+        : upstream_{upstream} {}
+    auto bytes_in_use() const -> std::size_t { return in_use_; }
+private:
+    auto do_allocate(std::size_t bytes, std::size_t align)
+        -> void* override {
+        void* p = upstream_->allocate(bytes, align);
+        in_use_ += bytes;
+        return p;
+    }
+    auto do_deallocate(void* p, std::size_t bytes, std::size_t align)
+        -> void override {
+        upstream_->deallocate(p, bytes, align);
+        in_use_ -= bytes;
+    }
+    auto do_is_equal(const std::pmr::memory_resource& other) const noexcept
+        -> bool override {
+        return this == &other;
+    }
+    std::pmr::memory_resource* upstream_;
+    std::size_t in_use_ = 0;
+};
+```
+
+Vererbung dient hier als Schnittstelle, nicht als Hierarchie.
+
+**C++20 hat nachgelegt:** `polymorphic_allocator<>` mit `std::byte` als
+Standardargument sowie `allocate_bytes`, `allocate_object` und
+`new_object`/`delete_object` für einzelne Objekte. In C++17 gibt es das
+nicht.
+
+**Welcher Compiler was kann.** `<memory_resource>` gibt es in libstdc++ ab
+GCC 9.1 (laut Statusseite von libstdc++). GCC 6 bis 8 haben nur
+`<experimental/memory_resource>` ohne Puffer- und Pool-Ressourcen. MSVC hat
+den Header nach Kenntnisstand ab 19.13 (Visual Studio 2017 15.6), libc++
+ab Version 16; beides nicht geprüft. Im Code prüft man mit
+`__has_include(<memory_resource>)` oder dem Makro
+`__cpp_lib_memory_resource`. Ein GCC 7 oder 8 übersetzt also C++17, hat aber
+keine `std::pmr`-Container.
+
+## Fallstricke
+
+**Ressource stirbt vor dem Container.** Undefined behavior ohne Warnung.
+Die häufigste Form: Ressource als lokale Variable einer Funktion, Container
+als Member oder Rückgabewert.
+
+**`std::pmr::vector<int>` ist kein `std::vector<int>`.** Schnittstellen mit
+`const std::vector<int>&` nehmen ihn nicht. Wer nur lesen will, nimmt
+Iteratoren oder Zeiger plus Länge (in C++17 ohne `std::span`). Eine
+schrittweise Umstellung muss das einplanen.
+
+**Ohne Exceptions wird aus `bad_alloc` ein Abbruch.** Mit `-fno-exceptions`
+ruft libstdc++ dort `abort()` auf. Für MSVC mit `_HAS_EXCEPTIONS=0` gilt
+nach Kenntnisstand Ähnliches (nicht geprüft). Besser als stiller Heap, aber
+kein Fehlerpfad. Ohne Exceptions prüft man vorher: `reserve` auf eine
+bekannte Obergrenze, danach `size() < capacity()` vor jedem `push_back`.
+
+**Monotone und unsynchronisierte Ressourcen sind nicht thread-safe.** Zwei
+Threads an einer Ressource sind ein data race. Entweder eine Ressource je
+Thread oder `synchronized_pool_resource`.
+
+**`swap` bei verschiedenen Ressourcen** ist undefined behavior und wird
+nicht geprüft.
+
+**Kurze Strings allokieren nicht.** `std::pmr::string` hat wie
+`std::string` die small string optimization. Wer mit kurzen Testdaten
+misst, sieht keinen Unterschied zwischen Puffer und Heap.
+
+**Die Ausgabe hängt von der Bibliothek ab.** libstdc++ verdoppelt die
+Kapazität eines Vektors, MSVC wächst um den Faktor 1,5. Wie viel ein
+monotoner Puffer an Verschnitt sammelt, ist damit verschieden. Puffer
+großzügig bemessen oder mit einer zählenden Ressource messen.
+
+## Merksatz
+
+> Ein polymorpher Allokator holt die Speicherstrategie aus dem Typ in ein
+> Objekt. Mit `null_memory_resource()` am Ende der Kette ist „kein Heap“
+> geprüft statt gehofft. Der Preis: Die Ressource muss die Container
+> überleben, und das steht nur in der Reihenfolge der Deklarationen.
+
+\newpage
+
 # Häufige Einwände
 
 Die Einwände in diesem Kapitel sind echte Einwände. Sie stammen von
@@ -3014,6 +3252,12 @@ dessen, was dieser Kurs zeigt.
 globalen `operator new`, der eine Meldung ausgibt oder abbricht, bauen und
 laufen lassen. Oder beim Linken prüfen, ob `operator new` und `malloc`
 überhaupt referenziert werden.
+
+**Und wo doch ein Container gebraucht wird:** Mit `<memory_resource>`
+(C++17) holt ein `std::pmr::vector` seinen Speicher aus einem Puffer auf
+dem Stack oder aus einem statischen Bereich, und `null_memory_resource()`
+macht jeden Versuch, darüber hinaus zu allokieren, zu einem Fehler statt zu
+einem stillen Griff auf den Heap. Siehe Kapitel „Polymorphe Allokatoren“.
 
 ## „Ich weiß doch, was der Compiler daraus macht."
 
